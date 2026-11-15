@@ -6,7 +6,7 @@
 #   winner_id  : 優勝ロボが図鑑にある場合、その機体番号 (例 "005")。
 #                書くと図鑑の機体写真の左下に王冠マークが付き、この表の優勝ロボ欄も図鑑へのリンクになる
 #   place      : 場所          count: 参加台数    count_url: 参加台数欄をリンクにする場合 (任意)
-#   videos     : 大会動画の YouTube 動画ID のリスト (任意)。表の「動画」欄に ▶ リンクが並ぶ
+#   videos     : 大会動画のリスト (任意)。YouTube 動画ID か、X などの投稿URL をそのまま書く。表の「動画」欄に ▶ リンクが並ぶ
 - id: t20250913
   date: "2025/09/13"
   event: 3Dプリンタの集いin大阪
@@ -95,3 +95,19 @@
   place: 東京 北千住
   count: （整理中）
   videos: ["AzwOwz6sbkY"]
+- id: t20261103
+  date: "2026/11/03"
+  recent: true
+  event: いまばりKidsロボコン
+  winner: （整理中）
+  place: 愛媛 今治
+  count: 9
+  videos: ["https://x.com/trackmakerDJ/status/2117640721457156357"]
+- id: t20270314
+  date: "2027/03/14"
+  recent: true
+  event: メイカーズながおかまつり
+  event_url: https://www.city.nagaoka.niigata.jp/sangyou/cate01/mono-fair2.html
+  winner: （実施予定）
+  place: 新潟 長岡
+  count: —
