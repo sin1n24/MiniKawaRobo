@@ -19,8 +19,8 @@ image: /assets/ogp/archive.jpg
 ## 大会実績一覧
 
 {% comment %} 表の中身は _data/tournaments.yml。行を足す・直すときはそちらを編集する {% endcomment %}
-| 日時 | イベント名 | 優勝ロボ | 場所 | 参加台数 | 動画 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
+| 日時 | イベント名 | 主催 | 優勝ロボ | 場所 | 参加数 | 動画 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 {% for t in site.data.tournaments -%}
 {%- capture t_date -%}{% if t.recent %}**{{ t.date }}**{% else %}{{ t.date }}{% endif %}{%- endcapture -%}
 {%- capture t_event -%}{% if t.event_url %}[{{ t.event }}]({{ t.event_url }}){% else %}{{ t.event }}{% endif %}{{ t.suffix }}{%- endcapture -%}
@@ -33,9 +33,9 @@ image: /assets/ogp/archive.jpg
     {{ t.winner }}
   {%- endif -%}
 {%- endcapture -%}
-{%- capture t_video -%}{% for v in t.videos %}{% if v contains "://" %}{% assign v_url = v %}{% else %}{% assign v_url = "https://youtu.be/" | append: v %}{% endif %}<a href="{{ v_url }}" target="_blank" rel="noopener" title="大会動画を見る">▶{% if t.videos.size > 1 %}{{ forloop.index }}{% endif %}</a>{% unless forloop.last %} {% endunless %}{% endfor %}{%- endcapture -%}
+{%- capture t_video -%}{% for v in t.videos %}{% if v contains "://" %}{% assign v_url = v %}{% else %}{% assign v_url = "https://youtu.be/" | append: v %}{% endif %}<a href="{{ v_url }}" target="_blank" rel="noopener" title="大会動画を見る">▶</a>{% unless forloop.last %} {% endunless %}{% endfor %}{%- endcapture -%}
 {%- capture t_count -%}{% if t.count_url %}[{{ t.count }}]({{ t.count_url }}){% else %}{{ t.count }}{% endif %}{%- endcapture -%}
-| <span id="{{ t.id }}" class="mkr-tournament-anchor"></span>{{ t_date }} | {{ t_event }} | {{ t_winner }} | {{ t.place }} | {{ t_count }} | {{ t_video }} |
+| <span id="{{ t.id }}" class="mkr-tournament-anchor"></span>{{ t_date }} | {{ t_event }} | {{ t.organizer | default: "sin1" }} | {{ t_winner }} | {{ t.place }} | {{ t_count }} | {{ t_video }} |
 {% endfor %}
 <style>
 .mkr-tournament-anchor { scroll-margin-top: 6rem; }

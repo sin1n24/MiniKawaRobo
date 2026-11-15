@@ -6,6 +6,7 @@
 #   winner_id  : 優勝ロボが図鑑にある場合、その機体番号 (例 "005")。
 #                書くと図鑑の機体写真の左下に王冠マークが付き、この表の優勝ロボ欄も図鑑へのリンクになる
 #   place      : 場所          count: 参加台数    count_url: 参加台数欄をリンクにする場合 (任意)
+#   organizer  : 主催 (任意。省略時は sin1)
 #   videos     : 大会動画のリスト (任意)。YouTube 動画ID か、X などの投稿URL をそのまま書く。表の「動画」欄に ▶ リンクが並ぶ
 - id: t20250913
   date: "2025/09/13"
@@ -91,18 +92,19 @@
   recent: true
   event: 電大杯
   event_url: https://x.com/TDU_AOC/status/2104572838133014616
-  winner: （整理中）
+  winner: 整理中
   place: 東京 北千住
-  count: （整理中）
+  count: 整理中
   videos: ["AzwOwz6sbkY"]
 - id: t20261103
   date: "2026/11/03"
   recent: true
   event: いまばりKidsロボコン
-  winner: （整理中）
+  winner: 整理中
   place: 愛媛 今治
   count: 9
-  videos: ["https://x.com/trackmakerDJ/status/2117640721457156357"]
+  organizer: SUNABACO今治
+  videos: ["https://youtu.be/POAL-O4BZOg?t=6424"]
 - id: t20270314
   date: "2027/03/14"
   recent: true
