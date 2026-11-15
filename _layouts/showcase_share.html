@@ -41,7 +41,7 @@
 <body>
   {% if m.images and m.images.size > 0 %}<img src="{{ m.images[0] | prepend: '/' | relative_url }}" alt="{{ m.name | escape }}">{% endif %}
   <h1>No.{{ m.id }} {{ m.name | escape }}</h1>
-  {% if m.creator and m.creator != "" %}<p class="creator">製作: {{ m.creator | escape }}</p>{% endif %}
+  {% if m.creator and m.creator != "" %}<p class="creator">製作: {% if m.creator_url and m.creator_url != "" %}<a href="{{ m.creator_url | escape }}" target="_blank" rel="noopener">{{ m.creator | escape }}</a>{% else %}{{ m.creator | escape }}{% endif %}</p>{% endif %}
   <p><a href="{{ target }}">ミニかわロボ図鑑で見る</a></p>
 </body>
 </html>

@@ -148,7 +148,7 @@ image: /assets/ogp/showcase.jpg
     </div>
     <div class="showcase-body">
       <div class="showcase-name">{{ m.name }}</div>
-      {% if m.creator and m.creator != "" %}<p class="showcase-creator">製作: {{ m.creator }}</p>{% endif %}
+      {% if m.creator and m.creator != "" %}<p class="showcase-creator">製作: {% if m.creator_url and m.creator_url != "" %}<a href="{{ m.creator_url }}" target="_blank" rel="noopener">{{ m.creator }}</a>{% else %}{{ m.creator }}{% endif %}</p>{% endif %}
       <div class="showcase-desc">{{ m.description | markdownify }}</div>
       {% if m.video_url and m.video_url != "" %}
       <p class="showcase-video"><a href="{{ m.video_url }}" target="_blank" rel="noopener">▶ 動画を見る</a></p>
