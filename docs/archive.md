@@ -40,6 +40,8 @@ image: /assets/ogp/archive.jpg
 <style>
 .mkr-tournament-anchor { scroll-margin-top: 6rem; }
 tr:has(.mkr-tournament-anchor:target) td { background: #fff4d6; }
+table:has(.mkr-tournament-anchor) th, table:has(.mkr-tournament-anchor) td { min-width: 0; padding: .4rem .5rem; }
+table:has(.mkr-tournament-anchor) td:first-child, table:has(.mkr-tournament-anchor) td:last-child { white-space: nowrap; }
 </style>
 
 👑 の付いた優勝ロボは [ミニかわロボ図鑑]({% link showcase/showcase.md %}) に登録されている機体で、クリックすると図鑑の該当ページに移動します。
