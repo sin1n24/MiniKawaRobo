@@ -99,7 +99,8 @@
 - id: t20261103
   date: "2026/11/03"
   recent: true
-  event: いまばりKidsロボコン
+  event: いまばりKIDSロボコン
+  event_url: https://imakoso-imabari.jp/event/20261103kidsrobo/
   winner: 整理中
   place: 愛媛 今治
   count: 9
