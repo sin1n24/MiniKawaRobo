@@ -92,16 +92,16 @@
   recent: true
   event: 電大杯
   event_url: https://x.com/TDU_AOC/status/2104572838133014616
-  winner: 整理中
+  winner: （整理中）
   place: 東京 北千住
-  count: 整理中
+  count: ""
   videos: ["AzwOwz6sbkY"]
 - id: t20261103
   date: "2026/11/03"
   recent: true
   event: いまばりKIDSロボコン
   event_url: https://imakoso-imabari.jp/event/20261103kidsrobo/
-  winner: 整理中
+  winner: （整理中）
   place: 愛媛 今治
   count: 9
   organizer: 今治市地場産業振興センター
