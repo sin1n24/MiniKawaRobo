@@ -26,6 +26,7 @@ image: /assets/ogp/default.jpg
 
 # 新着情報
 + 【26/11/27】 秋葉原の Akiba Robolabo Meetup にて「組立体験ワークショップ＆ミニ大会」を**12月19日（土）・20日（日）**に開催します！組み立てたロボは持ち帰りOK。詳細と申込は[ワークショップ](docs/workshop.md)のページから。
++ 【26/10/31】 [電大杯](https://x.com/TDU_AOC/status/2104572838133014616)にてミニ大会を開催しました！大会の様子は[YouTube](https://www.youtube.com/watch?v=AzwOwz6sbkY)から。これまでの記録は[ミニ大会](docs/archive.md)のページへ。
 + 【26/10/03】 [KHK杯](https://www.khkgears.co.jp/about_khk/khkcup/)にてミニかわロボ練習会を実施しました！次は**10月31日（土）**の電大杯の大会後にミニ大会を開催予定です！詳細は[こちら](https://sin1.studio/blog/2026-10-07-minikawarobo-khk-cup/)から。
 + 【26/08/24】 SUNABACO今治さんでキッズ向けミニかわロボワークショップが開催されました！イベントレポートは[こちら](https://note.com/sunabaco_event/n/n3da44882a851)から。**11月3日（火）**には今治でワークショップ参加者向けの「ミニかわロボ大会」も開催されます！
 + 【26/08/23】 本家「[かわさきロボット競技大会](https://kawasaki-sanshinkaikan.jp/robo/)」が開催されます！ミニかわロボの元になった大会です。ぜひ応援・観戦にどうぞ。
