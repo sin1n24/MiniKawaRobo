@@ -28,7 +28,7 @@ image: /assets/ogp/workshop.jpg
 | **開催日時** | 2026年12月19日（土）・20日（日） 各日14:00〜16:00 |
 | **開催場所** | Akiba Robolabo Meetup (東京都千代田区神田練塀町13-1 SEEKBASE AKI-OKA MANUFACTURE / JR秋葉原駅 徒歩約3分) |
 | **対象** | 誰でもOK！ (小学生以下は保護者同伴) |
-| **定員** | 12/19（土）先着4名 / 12/20（日）先着5名 |
+| **定員** | 各日 先着4名 |
 | **参加費** | 19,000円（試験開催の特別価格・キット代込み） |
 | **主催** | sin1's studio (会場協力：Akiba Robolabo Meetup) |
 | **申込** | connpass： [12/19（土）](https://minikawa-robot.connpass.com/event/414507/) / [12/20（日）](https://minikawa-robot.connpass.com/event/409776/) |
