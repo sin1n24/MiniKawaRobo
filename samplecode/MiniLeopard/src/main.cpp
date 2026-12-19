@@ -704,9 +704,11 @@ void setup() {
   if( comm_mode >= MODE_LIM ) comm_mode = MODE_ESPNOW; // v18以前の Blynk 設定などが残っていた場合
   if( M5.getBoard() == m5::board_t::board_M5Capsule ) comm_mode = MODE_ESPNOW; //区別しにくいので専用化
   // v19: AtomS3R の ESP-NOW 固定を解除（BLE = UGOKU Pad / PawPad でも動かせる）
+  //       コントローラー基板のピン設定(initController)は AtomS3 だけなので、ほかの機種はロボット専用（ESP-NOW ⇔ BLE を交互に切替）
   else if( (M5.getBoard() == m5::board_t::board_M5Atom || M5.getBoard() == m5::board_t::board_M5StickC ||
-            M5.getBoard() == m5::board_t::board_M5StickCPlus || M5.getBoard() == m5::board_t::board_M5StickCPlus2)
-            && (comm_mode == MODE_LCONTROL || comm_mode == MODE_RCONTROL) ) comm_mode++; //コントローラーモードスキップ＝ATOMS3系のみ
+            M5.getBoard() == m5::board_t::board_M5StickCPlus || M5.getBoard() == m5::board_t::board_M5StickCPlus2 ||
+            M5.getBoard() == m5::board_t::board_M5AtomS3R || M5.getBoard() == m5::board_t::board_M5AtomS3Lite)
+            && (comm_mode == MODE_LCONTROL || comm_mode == MODE_RCONTROL) ) comm_mode = MODE_ESPNOW; //コントローラーモードスキップ＝ATOMS3のみ
 
   if( M5.getBoard() == m5::board_t::board_M5StickC )
   {
