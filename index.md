@@ -25,6 +25,8 @@ image: /assets/ogp/default.jpg
 ※音量注意
 
 # 新着情報
++ 【26/12/20】 秋葉原の Akiba Robolabo Meetup にて「組立体験ワークショップ＆ミニ大会」を開催しました！ご家族で参加いただき、大変盛り上がりました。ありがとうございました！報告は[こちら](https://x.com/sin1west/status/2134549987866648594)から。<br>
+  ![秋葉原ワークショップの会場の様子](assets/news/261220_akiba_workshop.jpg){: width="400" }
 + 【26/12/05】 ミニかわロボの車体に乗り込むVR遠隔操縦システム「[CABTO（兜）](https://protopedia.net/prototype/10071)」が、ヒーローズ・リーグ2026にて日本Androidの会様より**Let's Play Android賞**を頂きました！報告は[こちら](https://x.com/sin1west/status/2129219540924219875)から。
 + 【26/11/27】 秋葉原の Akiba Robolabo Meetup にて「組立体験ワークショップ＆ミニ大会」を**12月19日（土）・20日（日）**に開催します！組み立てたロボは持ち帰りOK。詳細と申込は[ワークショップ](docs/workshop.md)のページから。
 + 【26/10/31】 [電大杯](https://x.com/TDU_AOC/status/2104572838133014616)にてミニ大会を開催しました！大会の様子は[YouTube](https://www.youtube.com/watch?v=AzwOwz6sbkY)から。これまでの記録は[ミニ大会](docs/archive.md)のページへ。
