@@ -1,5 +1,7 @@
 # MiniLeopard
 
+[English below](#english)
+
 ミニかわロボのサンプルプログラムです（PlatformIO / ESP32）。
 
 ## UGOKU Pad 用ライブラリの入手について
@@ -28,3 +30,36 @@ pio run --target upload  # 書き込み
 ```
 
 対象ボードは `platformio.ini` の各環境（`esp32s3` / `esp32c3` / `esp32_rom4m` など）から選択してください。
+
+---
+
+## English
+
+Sample program for Mini Kawarobo robots (PlatformIO / ESP32).
+
+### Getting the UGOKU Pad library
+
+This sample uses a library published by UGOKU Lab so that you can drive the robot from the "UGOKU Pad" smartphone app.
+
+The library is licensed under **LGPL-3.0** and is not covered by this repository's MIT License, so it is not included here. Please download it from its own repository:
+
+<https://github.com/UGOKU-Lab/ESP32_Arduino_for_UGOKU_Pad>
+
+Place these five files in `src/`, and the project will build:
+
+- `UGOKU_Pad_Controller.cpp`
+- `UGOKU_Pad_Controller.hpp`
+- `UGOKU_Pad_define.h`
+- `MyServerCallbacks.cpp`
+- `MyServerCallbacks.hpp`
+
+Please follow the library's license (LGPL-3.0) when using it.
+
+### Build
+
+```bash
+pio run                  # Build
+pio run --target upload  # Upload to the board
+```
+
+Choose the environment for your board in `platformio.ini` (`esp32s3`, `esp32c3`, `esp32_rom4m`, etc.).
