@@ -14,7 +14,8 @@ v18:ニュートラル変更、UGOKUでデッドバンド削除＆Avotor追加
 v19:UGOKU Pad / PawPad 共通のBLE受信を自前実装（UGOKUライブラリ不要）、BLE名を機体ごとに MiniKawa-XXXX（MAC下4桁）、
     BLE切断で停止＋切断判定を短くするよう要求、AtomS3RのESP-NOW固定を解除（BLEも可）、AtomS3 Lite のLED表示、
     使っていないBlynkを削除、getStick()の配列範囲外読み込み修正、
-    AtomS3Rでもモード名を大きなドット文字で表示、最初のモードをUGOKU Pad / PawPad（BLE）に変更
+    AtomS3Rでもモード名を大きなドット文字で表示、最初のモードをUGOKU Pad / PawPad（BLE）に変更、
+    操縦（前進・後退・旋回・アーム・ボタン・切断）に合わせて表情を変更
 TODO:LPD32PCBとの統合
 */
 char version[8] = "v19";
@@ -175,12 +176,41 @@ void setupAvatar()
   avatar.setPosition(-56, -96);
   avatar.init();
 }
-//enum class Expression { Happy, Angry, Sad, Doubt, Sleepy, Neutral };
-void setExpAvatar(int ex)
+// 表情の種類: Happy, Angry, Sad, Doubt, Sleepy, Neutral
+using Face = m5avatar::Expression;
+
+// ---- 操縦に合わせた表情 ----
+constexpr int FACE_DRIVE_THRESHOLD = 10;            // これより大きく動かしたら「走っている」（サーボ角度）
+constexpr int FACE_ARM_STEP = 8;                    // アームがこれだけ動いたら「攻撃」（サーボ角度）
+constexpr unsigned long FACE_ARM_HOLD_MS = 800;     // 攻撃の顔を続ける時間
+constexpr unsigned long FACE_SETTLE_MS = 80;        // この時間続いたら顔を変える（ちらつき防止）
+constexpr unsigned long FACE_LOST_MS = 1000;        // ESP-NOW が途切れてから眠るまで
+volatile int buttonFace = -1;                       // コントローラーのボタンで決まる表情（-1 = 押していない）
+
+// linked: 操縦側とつながっているか / servo1・servo2: 左右のタイヤへの出力 / armPos: アームの角度
+void updateFace(bool linked, int servo1, int servo2, int armPos)
 {
+  static Face shown = Face::Neutral, next = Face::Neutral;
+  static unsigned long nextSince = 0, armUntil = 0;
+  static int armRef = 0;
   if( !avatarOn ) return;
-  if( ex ) avatar.setExpression((m5avatar::Expression)ex);
-  else avatar.setExpression(m5avatar::Expression::Neutral);
+
+  unsigned long now = millis();
+  // スライドバーは手を離しても位置が残るので、位置ではなく「動いたか」で見る
+  if( !linked ) { armRef = armPos; armUntil = now; }
+  else if( abs(armPos - armRef) >= FACE_ARM_STEP ) { armRef = armPos; armUntil = now + FACE_ARM_HOLD_MS; }
+
+  int forward = (servo2 - servo1) / 2, turn = (servo1 + servo2) / 2;
+  Face want = Face::Neutral;
+  if( !linked )                                  want = Face::Sleepy;       // 未接続・切断
+  else if( buttonFace >= 0 )                     want = (Face)buttonFace;   // ボタン
+  else if( (long)(armUntil - now) > 0 )          want = Face::Angry;        // アームを動かした
+  else if( abs(turn) > FACE_DRIVE_THRESHOLD && abs(turn) > abs(forward) ) want = Face::Doubt;  // 旋回
+  else if( forward > FACE_DRIVE_THRESHOLD )      want = Face::Happy;        // 前進
+  else if( forward < -FACE_DRIVE_THRESHOLD )     want = Face::Sad;          // 後退
+
+  if( want != next ) { next = want; nextSince = now; }
+  if( next != shown && now - nextSince >= FACE_SETTLE_MS ) { shown = next; avatar.setExpression(shown); }
 }
 
 
@@ -589,13 +619,13 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int data_len)
     }
     else
     {
-      if( sw[FLAG_TRGR] ){ servo_arm = SERVO_ARM_ANGLE_TRIGGER; setExpAvatar(1); } 
+      if( sw[FLAG_TRGR] ){ servo_arm = SERVO_ARM_ANGLE_TRIGGER; buttonFace = (int)Face::Angry; } 
       else
       {
-        if( sw[FLAG_SW_OK] ) setExpAvatar(2); // && !old_sw_ok ) mode_arm = !mode_arm;
-        else if( sw[FLAG_SW_NG] ) setExpAvatar(3); //trim_arm = SERVO_ARM_TRIM; }
+        if( sw[FLAG_SW_OK] ) buttonFace = (int)Face::Sad; // && !old_sw_ok ) mode_arm = !mode_arm;
+        else if( sw[FLAG_SW_NG] ) buttonFace = (int)Face::Doubt; //trim_arm = SERVO_ARM_TRIM; }
         else{
-          setExpAvatar(0); trim_arm = 0;
+          buttonFace = -1; trim_arm = 0;
           //if( mode_arm ) trim_arm = SERVO_ARM_TRIM; else trim_arm = 0;
         }
         servo_arm = -40;
@@ -770,7 +800,9 @@ void loopFlex() {
   }
   //servo_left = deadbanded( servo_left, 2 );
   //servo_right = deadbanded( servo_right, 2 );
-  setServo( (servo_right+servo_left)/2, -(-servo_left+servo_right)/2, servo_arm, -servo_arm );
+  int servo1 = (servo_right+servo_left)/2, servo2 = -(-servo_left+servo_right)/2;
+  setServo( servo1, servo2, servo_arm, -servo_arm );
+  updateFace( isConnected, servo1, servo2, servo_arm );
   //setServo( servo_left, -servo_right, servo_arm, -servo_arm );  
   // digitalWrite(SERVO_PIN4, servo_arm == SERVO_ARM_ANGLE_TRIGGER );
   // digitalWrite(SERVO_PIN3, servo_arm == SERVO_ARM_ANGLE_TRIGGER );
@@ -785,6 +817,7 @@ void loopEspNowRobot() {
     // The following line contains complex logic for servo control which might need tuning.
     else if( recent_recv ) setServo( servo_right, servo_left, trim_arm/2-180-servo_arm*3, -(trim_arm/2-180-servo_arm*3) );
     else setServo();
+    updateFace( millis()-old_rev_time < FACE_LOST_MS, recent_recv?servo_right:0, recent_recv?servo_left:0, 0 );  // アームの顔はボタンで決める
 
     if( M5.BtnA.wasPressed() ) click_inv = !click_inv;
 }
