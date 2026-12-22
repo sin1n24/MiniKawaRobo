@@ -15,7 +15,7 @@ v19:UGOKU Pad / PawPad 共通のBLE受信を自前実装（UGOKUライブラリ�
     BLE切断で停止＋切断判定を短くするよう要求、AtomS3RのESP-NOW固定を解除（BLEも可）、AtomS3 Lite のLED表示、
     使っていないBlynkを削除、getStick()の配列範囲外読み込み修正、
     AtomS3Rでもモード名を大きなドット文字で表示、最初のモードをUGOKU Pad / PawPad（BLE）に変更、
-    操縦（前進・後退・旋回・アーム・ボタン・切断）に合わせて表情を変更
+    アプリのボタン（ch4〜8）で表情を変更（faceCommands で変えられる）、未接続のときは眠る
 TODO:LPD32PCBとの統合
 */
 char version[8] = "v19";
@@ -179,38 +179,49 @@ void setupAvatar()
 // 表情の種類: Happy, Angry, Sad, Doubt, Sleepy, Neutral
 using Face = m5avatar::Expression;
 
-// ---- 操縦に合わせた表情 ----
-constexpr int FACE_DRIVE_THRESHOLD = 10;            // これより大きく動かしたら「走っている」（サーボ角度）
-constexpr int FACE_ARM_STEP = 8;                    // アームがこれだけ動いたら「攻撃」（サーボ角度）
-constexpr unsigned long FACE_ARM_HOLD_MS = 800;     // 攻撃の顔を続ける時間
-constexpr unsigned long FACE_SETTLE_MS = 80;        // この時間続いたら顔を変える（ちらつき防止）
-constexpr unsigned long FACE_LOST_MS = 1000;        // ESP-NOW が途切れてから眠るまで
-volatile int buttonFace = -1;                       // コントローラーのボタンで決まる表情（-1 = 押していない）
+// ---- アプリのコマンドで変わる表情（ここを書き換えてカスタムできます）----
+// { チャンネル, 値, 表情 }: そのチャンネルにこの値が届いている間、表情が変わる。上の行ほど優先
+// UGOKU Pad / PawPad のボタンは、押している間 1、離すと 0 を送る（ch1〜3 は操縦で使用中）
+// 1つのチャンネルで値を分けることもできる。例: { 4, 1, Face::Happy }, { 4, 2, Face::Angry },
+struct FaceCommand { uint8_t ch; uint8_t value; Face face; };
+const FaceCommand faceCommands[] = {
+  { 4, 1, Face::Happy },    // うれしい
+  { 5, 1, Face::Angry },    // 怒った
+  { 6, 1, Face::Sad },      // 悲しい
+  { 7, 1, Face::Doubt },    // 困った
+  { 8, 1, Face::Sleepy },   // 眠い
+};
 
-// linked: 操縦側とつながっているか / servo1・servo2: 左右のタイヤへの出力 / armPos: アームの角度
-void updateFace(bool linked, int servo1, int servo2, int armPos)
+constexpr int FACE_NONE = -1;                       // 表情のコマンドなし
+constexpr int FACE_ARM_STEP = 8;                    // アームがこれだけ動いたら怒る（サーボ角度）
+constexpr unsigned long FACE_ARM_HOLD_MS = 800;     // アームで怒った顔を続ける時間
+constexpr unsigned long FACE_COMMAND_MIN_MS = 500;  // ボタンを短く押しても、この時間は表情を見せる
+constexpr unsigned long FACE_LOST_MS = 1000;        // ESP-NOW が途切れてから眠るまで
+volatile int buttonFace = FACE_NONE;                // ESP-NOW コントローラーのボタンで決まる表情
+
+// linked: 操縦側とつながっているか / armPos: アームの角度 / command: コマンドで決まる表情（なければ FACE_NONE）
+void updateFace(bool linked, int armPos, int command)
 {
-  static Face shown = Face::Neutral, next = Face::Neutral;
-  static unsigned long nextSince = 0, armUntil = 0;
-  static int armRef = 0;
+  static Face shown = Face::Neutral;
+  static int lastCommand = FACE_NONE, armRef = 0;
+  static unsigned long commandAt = 0, armAt = 0;
+  static bool armMoved = false;
   if( !avatarOn ) return;
 
   unsigned long now = millis();
+  if( command != FACE_NONE ) { lastCommand = command; commandAt = now; }
+  else if( now - commandAt >= FACE_COMMAND_MIN_MS ) lastCommand = FACE_NONE;
+
   // スライドバーは手を離しても位置が残るので、位置ではなく「動いたか」で見る
-  if( !linked ) { armRef = armPos; armUntil = now; }
-  else if( abs(armPos - armRef) >= FACE_ARM_STEP ) { armRef = armPos; armUntil = now + FACE_ARM_HOLD_MS; }
+  if( abs(armPos - armRef) >= FACE_ARM_STEP ) { armRef = armPos; armAt = now; armMoved = true; }
+  else if( now - armAt >= FACE_ARM_HOLD_MS ) armMoved = false;
+  if( !linked ) { lastCommand = FACE_NONE; armMoved = false; }
 
-  int forward = (servo2 - servo1) / 2, turn = (servo1 + servo2) / 2;
   Face want = Face::Neutral;
-  if( !linked )                                  want = Face::Sleepy;       // 未接続・切断
-  else if( buttonFace >= 0 )                     want = (Face)buttonFace;   // ボタン
-  else if( (long)(armUntil - now) > 0 )          want = Face::Angry;        // アームを動かした
-  else if( abs(turn) > FACE_DRIVE_THRESHOLD && abs(turn) > abs(forward) ) want = Face::Doubt;  // 旋回
-  else if( forward > FACE_DRIVE_THRESHOLD )      want = Face::Happy;        // 前進
-  else if( forward < -FACE_DRIVE_THRESHOLD )     want = Face::Sad;          // 後退
-
-  if( want != next ) { next = want; nextSince = now; }
-  if( next != shown && now - nextSince >= FACE_SETTLE_MS ) { shown = next; avatar.setExpression(shown); }
+  if( !linked )                       want = Face::Sleepy;       // 未接続・切断
+  else if( lastCommand != FACE_NONE ) want = (Face)lastCommand;  // アプリやコントローラーのボタン
+  else if( armMoved )                 want = Face::Angry;        // アームを動かした
+  if( want != shown ) { shown = want; avatar.setExpression(shown); }
 }
 
 
@@ -625,7 +636,7 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int data_len)
         if( sw[FLAG_SW_OK] ) buttonFace = (int)Face::Sad; // && !old_sw_ok ) mode_arm = !mode_arm;
         else if( sw[FLAG_SW_NG] ) buttonFace = (int)Face::Doubt; //trim_arm = SERVO_ARM_TRIM; }
         else{
-          buttonFace = -1; trim_arm = 0;
+          buttonFace = FACE_NONE; trim_arm = 0;
           //if( mode_arm ) trim_arm = SERVO_ARM_TRIM; else trim_arm = 0;
         }
         servo_arm = -40;
@@ -800,9 +811,11 @@ void loopFlex() {
   }
   //servo_left = deadbanded( servo_left, 2 );
   //servo_right = deadbanded( servo_right, 2 );
-  int servo1 = (servo_right+servo_left)/2, servo2 = -(-servo_left+servo_right)/2;
-  setServo( servo1, servo2, servo_arm, -servo_arm );
-  updateFace( isConnected, servo1, servo2, servo_arm );
+  setServo( (servo_right+servo_left)/2, -(-servo_left+servo_right)/2, servo_arm, -servo_arm );
+
+  int command = FACE_NONE;
+  for( const FaceCommand &f : faceCommands ) if( bleCh[f.ch] == f.value ) { command = (int)f.face; break; }
+  updateFace( isConnected, servo_arm, command );
   //setServo( servo_left, -servo_right, servo_arm, -servo_arm );  
   // digitalWrite(SERVO_PIN4, servo_arm == SERVO_ARM_ANGLE_TRIGGER );
   // digitalWrite(SERVO_PIN3, servo_arm == SERVO_ARM_ANGLE_TRIGGER );
@@ -817,7 +830,7 @@ void loopEspNowRobot() {
     // The following line contains complex logic for servo control which might need tuning.
     else if( recent_recv ) setServo( servo_right, servo_left, trim_arm/2-180-servo_arm*3, -(trim_arm/2-180-servo_arm*3) );
     else setServo();
-    updateFace( millis()-old_rev_time < FACE_LOST_MS, recent_recv?servo_right:0, recent_recv?servo_left:0, 0 );  // アームの顔はボタンで決める
+    updateFace( millis()-old_rev_time < FACE_LOST_MS, 0, buttonFace );  // アームの顔はボタンで決まる
 
     if( M5.BtnA.wasPressed() ) click_inv = !click_inv;
 }
