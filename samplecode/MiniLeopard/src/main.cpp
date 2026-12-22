@@ -11,9 +11,14 @@ v15:AtomS3R追加(Sv専用)、カメラは未達
 v16:Julesで軽めのリファクタリング。
 v17:コントローラーにL/R追加。ボタン操作を表情のみに変更。MODE_BLYNC削除。
 v18:ニュートラル変更、UGOKUでデッドバンド削除＆Avotor追加
+v19:UGOKU Pad / PawPad 共通のBLE受信を自前実装（UGOKUライブラリ不要）、BLE名を機体ごとに MiniKawa-XXXX（MAC下4桁）、
+    BLE切断で停止＋切断判定を短くするよう要求、AtomS3RのESP-NOW固定を解除（BLEも可）、AtomS3 Lite のLED表示、
+    使っていないBlynkを削除、getStick()の配列範囲外読み込み修正、
+    AtomS3Rでもモード名を大きなドット文字で表示、最初のモードをUGOKU Pad / PawPad（BLE）に変更、
+    アプリのボタン（ch4〜8）で表情を変更（faceCommands で変えられる）、未接続のときは眠る
 TODO:LPD32PCBとの統合
 */
-char version[8] = "v18";
+char version[8] = "v19";
 
 #include <M5unified.h>
 #include <esp_now.h>
@@ -23,10 +28,8 @@ char version[8] = "v18";
 #include "fcled.h"
 
 // Forward declarations for setup and loop helpers
-void setupBlynk();
 void setupFlex();
 void setupEspNow();
-void loopBlynk();
 void loopFlex();
 void loopEspNowRobot();
 void loopEspNowController();
@@ -97,11 +100,10 @@ constexpr char JOYSTICK_LOG_SIZE = 10;
 constexpr int MAX_SPEED = 60;
 constexpr int MAX_ANGLE = 80;
 constexpr int ARM_TRIM_SCALE = 120;
-constexpr long BLYNK_TIMER_INTERVAL_MS = 1000L;
 constexpr int RECENT_RECV_TIMEOUT_MS = 200;
 constexpr int BUTTON_PRESS_DURATION_MS = 200;
 constexpr int FLEX_CONTROLLER_CENTER_VAL = 128;
-constexpr int BLYNK_DEADBAND = 5;
+constexpr int ATOMS3LITE_LED_PIN = 35;  // AtomS3 Lite の RGB LED
 constexpr int RESTART_DELAY_MS = 100;
 constexpr int SERVO_OFFSET = 90;
 
@@ -143,19 +145,83 @@ void setRecvMode();
 
 #include <Avatar.h>
 m5avatar::Avatar avatar;
+bool avatarOn = false;
+
+// 画面のある機種か（AtomS3 Lite・ATOM Matrix などは画面なし）
+bool hasLcd()
+{
+  if( M5.getBoard() == m5::board_t::board_M5AtomS3Lite ) return false;
+  return M5.Display.width() > 0 && M5.Display.height() > 0;
+}
+
+// モード名を大きなドット文字で出す LCD か（128x128 の AtomS3 / AtomS3R）
+bool isDotLcd()
+{
+  return M5.getBoard() == m5::board_t::board_M5AtomS3 || M5.getBoard() == m5::board_t::board_M5AtomS3R;
+}
+
+// AtomS3 Lite の RGB LED（画面のかわりにモードの色を出す）
+void liteLed(uint32_t color)
+{
+  if( M5.getBoard() != m5::board_t::board_M5AtomS3Lite ) return;
+  neopixelWrite(ATOMS3LITE_LED_PIN, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
+}
 
 void setupAvatar()
 {
+  if( !hasLcd() ) return;
+  avatarOn = true;
   M5.Display.setRotation(2);
   avatar.setScale(0.4);
   avatar.setPosition(-56, -96);
   avatar.init();
 }
-//enum class Expression { Happy, Angry, Sad, Doubt, Sleepy, Neutral };
-void setExpAvatar(int ex)
+// 表情の種類: Happy, Angry, Sad, Doubt, Sleepy, Neutral
+using Face = m5avatar::Expression;
+
+// ---- アプリのコマンドで変わる表情（ここを書き換えてカスタムできます）----
+// { チャンネル, 値, 表情 }: そのチャンネルにこの値が届いている間、表情が変わる。上の行ほど優先
+// UGOKU Pad / PawPad のボタンは、押している間 1、離すと 0 を送る（ch1〜3 は操縦で使用中）
+// 1つのチャンネルで値を分けることもできる。例: { 4, 1, Face::Happy }, { 4, 2, Face::Angry },
+struct FaceCommand { uint8_t ch; uint8_t value; Face face; };
+const FaceCommand faceCommands[] = {
+  { 4, 1, Face::Happy },    // うれしい
+  { 5, 1, Face::Angry },    // 怒った
+  { 6, 1, Face::Sad },      // 悲しい
+  { 7, 1, Face::Doubt },    // 困った
+  { 8, 1, Face::Sleepy },   // 眠い
+};
+
+constexpr int FACE_NONE = -1;                       // 表情のコマンドなし
+constexpr int FACE_ARM_STEP = 8;                    // アームがこれだけ動いたら怒る（サーボ角度）
+constexpr unsigned long FACE_ARM_HOLD_MS = 800;     // アームで怒った顔を続ける時間
+constexpr unsigned long FACE_COMMAND_MIN_MS = 500;  // ボタンを短く押しても、この時間は表情を見せる
+constexpr unsigned long FACE_LOST_MS = 1000;        // ESP-NOW が途切れてから眠るまで
+volatile int buttonFace = FACE_NONE;                // ESP-NOW コントローラーのボタンで決まる表情
+
+// linked: 操縦側とつながっているか / armPos: アームの角度 / command: コマンドで決まる表情（なければ FACE_NONE）
+void updateFace(bool linked, int armPos, int command)
 {
-  if( ex ) avatar.setExpression((m5avatar::Expression)ex);
-  else avatar.setExpression(m5avatar::Expression::Neutral);
+  static Face shown = Face::Neutral;
+  static int lastCommand = FACE_NONE, armRef = 0;
+  static unsigned long commandAt = 0, armAt = 0;
+  static bool armMoved = false;
+  if( !avatarOn ) return;
+
+  unsigned long now = millis();
+  if( command != FACE_NONE ) { lastCommand = command; commandAt = now; }
+  else if( now - commandAt >= FACE_COMMAND_MIN_MS ) lastCommand = FACE_NONE;
+
+  // スライドバーは手を離しても位置が残るので、位置ではなく「動いたか」で見る
+  if( abs(armPos - armRef) >= FACE_ARM_STEP ) { armRef = armPos; armAt = now; armMoved = true; }
+  else if( now - armAt >= FACE_ARM_HOLD_MS ) armMoved = false;
+  if( !linked ) { lastCommand = FACE_NONE; armMoved = false; }
+
+  Face want = Face::Neutral;
+  if( !linked )                       want = Face::Sleepy;       // 未接続・切断
+  else if( lastCommand != FACE_NONE ) want = (Face)lastCommand;  // アプリやコントローラーのボタン
+  else if( armMoved )                 want = Face::Angry;        // アームを動かした
+  if( want != shown ) { shown = want; avatar.setExpression(shown); }
 }
 
 
@@ -177,12 +243,12 @@ void draw_matrix(const char str, uint32_t color, uint32_t bColor)
     for (int i = 0; i < 5; i++){ 
       if(( FONTDATA[ start + row ] & (1 << abs(i-4))) != 0)
       {
-        if(M5.getBoard() == m5::board_t::board_M5AtomS3) M5.Display.fillCircle(MATRIX_SHIFT+(matrix_inv?4-i:i)*MATRIX_STEP, MATRIX_SHIFT+(matrix_inv?4-row:row)*MATRIX_STEP, MATRIX_RADIUS, color);
+        if(isDotLcd()) M5.Display.fillCircle(MATRIX_SHIFT+(matrix_inv?4-i:i)*MATRIX_STEP, MATRIX_SHIFT+(matrix_inv?4-row:row)*MATRIX_STEP, MATRIX_RADIUS, color);
         else strip.setPixelColor((matrix_inv?4-row:row) * 5 + (matrix_inv?4-i:i), strip.Color(R, G, B));
       }
       else
       {
-        if(M5.getBoard() == m5::board_t::board_M5AtomS3) M5.Display.fillCircle(MATRIX_SHIFT+(matrix_inv?4-i:i)*MATRIX_STEP, MATRIX_SHIFT+(matrix_inv?4-row:row)*MATRIX_STEP, MATRIX_RADIUS, bColor); 
+        if(isDotLcd()) M5.Display.fillCircle(MATRIX_SHIFT+(matrix_inv?4-i:i)*MATRIX_STEP, MATRIX_SHIFT+(matrix_inv?4-row:row)*MATRIX_STEP, MATRIX_RADIUS, bColor); 
         else strip.setPixelColor((matrix_inv?4-row:row) * 5 + (matrix_inv?4-i:i), strip.Color(Rb, Gb, Bb));
       }
     }
@@ -202,27 +268,80 @@ void draw_matrix_str(String str, uint delay_ms, uint32_t color, uint32_t bColor 
   }
 }
 
-#include "UGOKU_Pad_Controller.hpp" 
-UGOKU_Pad_Controller controller;
+// ---- BLE（UGOKU Pad / PawPad 共通。どちらも同じ通信方式なので区別しない）----
+// 1パケット19バイト: (チャンネル, 値) × 9組 ＋ XORチェックサム。空き枠・未使用は 0xFF
+// アプリは「値が変わったチャンネルだけ」を送るので、無受信の時間では止めない（押しっぱなしが止まるため）。
+// 止めるのは切断されたとき。切断判定（supervision timeout）を短くするようスマホに要求する。
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLE2902.h>
+#include <esp_mac.h>
+static const char *BLE_SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+static const char *BLE_CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+constexpr uint16_t BLE_SUPERVISION_TIMEOUT_10MS = 50;  // 切断判定 500ms を要求（受け入れるかはスマホ次第）
 
-uint8_t lastPrintedCh  = 255;
-uint8_t lastPrintedVal = 255;
-bool isConnected = false; 
+volatile uint8_t bleCh[256];       // チャンネルごとの最新値（0xFF = まだ来ていない）
+volatile bool isConnected = false;
+char bleName[24] = "";
 
-#define BLYNK_TEMPLATE_ID "TMPL6sDM_UUFi"
-#define BLYNK_TEMPLATE_NAME "MiniKawa"
-#define BLYNK_AUTH_TOKEN "hGE2Y1WV-wixA0lFD9nz-PJSbpyN58lG"
+class PadCallbacks : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *ch) override {
+    std::string raw = ch->getValue();
+    if( raw.length() != 19 ) return;
+    uint8_t cs = 0;
+    for( int i=0; i<18; i++ ) cs ^= (uint8_t)raw[i];
+    if( cs != (uint8_t)raw[18] ) return;
+    for( int i=0; i<9; i++ ){
+      uint8_t c = raw[2*i], v = raw[2*i+1];
+      if( c != 0xFF && v != 0xFF ) bleCh[c] = v;
+    }
+  }
+};
 
-#define BLYNK_PRINT Serial
-#include <WiFiClient.h>
-#include <BlynkSimpleEsp32.h>
-char auth[] = BLYNK_AUTH_TOKEN;
+void onDeviceConnect();
+void onDeviceDisconnect();
+
+class PadServerCallbacks : public BLEServerCallbacks {
+  void onConnect(BLEServer *server, esp_ble_gatts_cb_param_t *param) override {
+    // 接続間隔 7.5〜20ms・遅延0・切断判定 500ms を要求する
+    server->updateConnParams(param->connect.remote_bda, 6, 16, 0, BLE_SUPERVISION_TIMEOUT_10MS);
+    onDeviceConnect();
+  }
+  void onDisconnect(BLEServer *) override {
+    onDeviceDisconnect();
+    BLEDevice::startAdvertising();  // すぐ次の接続を待つ
+  }
+};
+
+void startBle()
+{
+  for( int i=0; i<256; i++ ) bleCh[i] = 0xFF;
+  uint8_t mac[6];
+  esp_read_mac(mac, ESP_MAC_BT);
+  snprintf(bleName, sizeof(bleName), "MiniKawa-%02X%02X", mac[4], mac[5]);
+
+  BLEDevice::init(bleName);
+  BLEServer *server = BLEDevice::createServer();
+  server->setCallbacks(new PadServerCallbacks());
+  BLEService *service = server->createService(BLE_SERVICE_UUID);
+  BLECharacteristic *ch = service->createCharacteristic(BLE_CHARACTERISTIC_UUID,
+      BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE |
+      BLECharacteristic::PROPERTY_WRITE_NR | BLECharacteristic::PROPERTY_NOTIFY);
+  ch->addDescriptor(new BLE2902());
+  ch->setCallbacks(new PadCallbacks());
+  service->start();
+  BLEAdvertising *adv = BLEDevice::getAdvertising();
+  adv->addServiceUUID(BLE_SERVICE_UUID);
+  adv->setScanResponse(true);
+  BLEDevice::startAdvertising();
+  Serial.printf("[BLE] %s\n", bleName);
+}
 
 ulong old_rev_time;
 File  macFile, iniFile;
 const char *macFileName = "/mac.txt", *iniFileName = "/param.ini";
 
-enum{MODE_LCONTROL, MODE_RCONTROL, MODE_ESPNOW, MODE_FLEX, MODE_LIM, MODE_BLYNC};  //
+enum{MODE_LCONTROL, MODE_RCONTROL, MODE_ESPNOW, MODE_FLEX, MODE_LIM};
 byte comm_mode;
 esp_now_peer_info_t slave;
 
@@ -263,7 +382,7 @@ void getStick()
   if( ++cnt >= cnt_max ) cnt = 0;
 
   // Sum the values in the log for averaging
-  for( int i=0; i<=cnt_max; i++ ){ joy_h_sum += joy_h_log[i]; joy_v_sum += joy_v_log[i]; joy_w_sum += joy_w_log[i]; joy_t_sum += joy_t_log[i]; }
+  for( int i=0; i<cnt_max; i++ ){ joy_h_sum += joy_h_log[i]; joy_v_sum += joy_v_log[i]; joy_w_sum += joy_w_log[i]; joy_t_sum += joy_t_log[i]; }
 
   // Calculate the average and apply a deadband to prevent drift
   joy_h = (lefty?-1:1) * deadbanded( joy_h_sum / cnt_max, deadband );
@@ -404,7 +523,8 @@ void onDeviceConnect() {
 void onDeviceDisconnect() {
   Serial.println("Device disconnected!");
   isConnected = false;
-  
+  // 切断したら止める（電波切れ・アプリ終了）。次の接続で古い値を使わないよう受信値も消す
+  for( int i=0; i<256; i++ ) bleCh[i] = 0xFF;
   servo_left = servo_right = servo_arm = 0;
 }
 
@@ -510,13 +630,13 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int data_len)
     }
     else
     {
-      if( sw[FLAG_TRGR] ){ servo_arm = SERVO_ARM_ANGLE_TRIGGER; setExpAvatar(1); } 
+      if( sw[FLAG_TRGR] ){ servo_arm = SERVO_ARM_ANGLE_TRIGGER; buttonFace = (int)Face::Angry; } 
       else
       {
-        if( sw[FLAG_SW_OK] ) setExpAvatar(2); // && !old_sw_ok ) mode_arm = !mode_arm;
-        else if( sw[FLAG_SW_NG] ) setExpAvatar(3); //trim_arm = SERVO_ARM_TRIM; }
+        if( sw[FLAG_SW_OK] ) buttonFace = (int)Face::Sad; // && !old_sw_ok ) mode_arm = !mode_arm;
+        else if( sw[FLAG_SW_NG] ) buttonFace = (int)Face::Doubt; //trim_arm = SERVO_ARM_TRIM; }
         else{
-          setExpAvatar(0); trim_arm = 0;
+          buttonFace = FACE_NONE; trim_arm = 0;
           //if( mode_arm ) trim_arm = SERVO_ARM_TRIM; else trim_arm = 0;
         }
         servo_arm = -40;
@@ -528,50 +648,23 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int data_len)
   old_rev_time = millis(); // Update the time of the last received packet
 }
 
-BlynkTimer timer;
-BLYNK_WRITE(V0)
-{
-  servo_left = param.asInt();
-  servo_left = deadbanded( servo_left, BLYNK_DEADBAND );
-}
-BLYNK_WRITE(V1)
-{
-  servo_right = param.asInt();
-  servo_right = deadbanded( servo_right, BLYNK_DEADBAND );
-}
-BLYNK_WRITE(V2)
-{
-  servo_arm = param.asInt();
-}
-void myTimerEvent(){}
-
-void setupBlynk() {
-    if( M5.getBoard() == m5::board_t::board_M5Atom || M5.getBoard() == m5::board_t::board_M5AtomS3 )  
-      if( M5.Imu.isEnabled() ) draw_matrix_str("BLYNK B", MATRIX_CHAR_DELAY_MS_NORMAL, COLOR_GREEN, 0 );
-      else{ strip.setPixelColor(0,COLOR_GREEN );  strip.show(); }
-    else M5.Display.printf("Blynk IoT mode...");
-    Blynk.begin(auth, "ssid", "pass");
-    timer.setInterval(BLYNK_TIMER_INTERVAL_MS, myTimerEvent);
-    Serial.printf("[%lu] Blynk\n", millis() );  
-    M5.Display.printf("OK\n");
-    initServo();
-}
-
 void setupFlex() {
-    if( M5.getBoard() == m5::board_t::board_M5Atom || M5.getBoard() == m5::board_t::board_M5AtomS3 )  
-      if( M5.Imu.isEnabled() ) draw_matrix_str("UGOKU U", MATRIX_CHAR_DELAY_MS_NORMAL, COLOR_MAGENTA, 0 );
-      else{ strip.setPixelColor(0,COLOR_MAGENTA );  strip.show(); }
-    else M5.Display.printf("UGOKU Pad mode\n");
-    
-    controller.setup("MiniKawa1");
-    controller.setOnConnectCallback(onDeviceConnect);   // Function called on device connection
-    controller.setOnDisconnectCallback(onDeviceDisconnect);  // Function called on device disconnection
-
-    uint8_t macBT[6];
-    esp_read_mac(macBT, ESP_MAC_BT);
-    Serial.printf("%02X:%02X:%02X:%02X:%02X:%02X\r\n", macBT[0], macBT[1], macBT[2], macBT[3], macBT[4], macBT[5]);
+    liteLed(COLOR_MAGENTA);
     initServo();
-      setupAvatar();
+    setServo();   // 接続するまで中立
+    startBle();
+    if( M5.getBoard() == m5::board_t::board_M5Atom || isDotLcd() )
+      if( isDotLcd() || M5.Imu.isEnabled() ) draw_matrix_str("UGOKU U", MATRIX_CHAR_DELAY_MS_NORMAL, COLOR_MAGENTA, 0 );
+      else{ strip.setPixelColor(0,COLOR_MAGENTA );  strip.show(); }
+    if( hasLcd() )
+    {
+      // 機体名を出してから顔にする（UGOKU Pad / PawPad の接続一覧で選ぶ名前）
+      M5.Display.setRotation(2);
+      if( isDotLcd() ){ delay(MATRIX_CHAR_DELAY_MS_NORMAL); M5.Display.fillScreen(0); M5.Display.setCursor(0, 0); }
+      M5.Display.printf("UGOKU Pad / PawPad\n%s\n%s", bleName, version);
+      delay(1500);
+    }
+    setupAvatar();
 }
 
 void setupEspNow() {
@@ -585,8 +678,9 @@ void setupEspNow() {
 
     if( comm_mode == MODE_ESPNOW )
     {
-      if( M5.getBoard() == m5::board_t::board_M5Atom || M5.getBoard() == m5::board_t::board_M5AtomS3 )  
-        if( M5.Imu.isEnabled() ) draw_matrix_str("ESP-NOW E", MATRIX_CHAR_DELAY_MS_NORMAL, COLOR_BLUE, 0 );
+      liteLed(COLOR_BLUE);
+      if( M5.getBoard() == m5::board_t::board_M5Atom || isDotLcd() )  
+        if( isDotLcd() || M5.Imu.isEnabled() ) draw_matrix_str("ESP-NOW E", MATRIX_CHAR_DELAY_MS_NORMAL, COLOR_BLUE, 0 );
         else{ strip.setPixelColor(0,COLOR_BLUE );  strip.show(); }
       else M5.Display.printf("ESP-NOW mode %s\n %s\n", version, my_addr);
       Serial.printf("[%lu] ESP-NOW mode\n", millis() );
@@ -594,10 +688,11 @@ void setupEspNow() {
       setupAvatar();
     }
     else if( comm_mode == MODE_LCONTROL || comm_mode == MODE_RCONTROL )
-    {  
-      if( M5.getBoard() == m5::board_t::board_M5Atom || M5.getBoard() == m5::board_t::board_M5AtomS3 ) 
+    {
+      liteLed(COLOR_WHITE);
+      if( M5.getBoard() == m5::board_t::board_M5Atom || isDotLcd() ) 
       {
-        if( M5.Imu.isEnabled() ) 
+        if( isDotLcd() || M5.Imu.isEnabled() ) 
         {
           if( comm_mode == MODE_LCONTROL ) draw_matrix_str("L Controler ", MATRIX_CHAR_DELAY_MS_FAST, COLOR_WHITE, 0 );
           else                             draw_matrix_str("R Controler ", MATRIX_CHAR_DELAY_MS_FAST, COLOR_WHITE, 0 );
@@ -649,17 +744,24 @@ void setup() {
     comm_mode = iniFile.read();
     Serial.printf("[%lu] iniFile %x\n", millis(), comm_mode );
   }
-  else Serial.printf("[%lu] iniFile failed! \n", millis());
+  else
+  {
+    comm_mode = MODE_FLEX;  // まだモードを選んでいないときは UGOKU Pad / PawPad
+    Serial.printf("[%lu] iniFile failed! \n", millis());
+  }
   iniFile.close();
 
   if( comm_mode == MODE_LCONTROL ) lefty = true;
   else if( comm_mode == MODE_RCONTROL ) lefty = false;
 
-  if( M5.getBoard() == m5::board_t::board_M5Capsule ) comm_mode = MODE_ESPNOW; //Blyncも成立するが区別しにくいので専用化
-  else if( M5.getBoard() == m5::board_t::board_M5AtomS3R ) comm_mode = MODE_ESPNOW; //Blyncも成立するが区別しにくいので専用化
+  if( comm_mode >= MODE_LIM ) comm_mode = MODE_FLEX; // v18以前の Blynk 設定などが残っていた場合
+  if( M5.getBoard() == m5::board_t::board_M5Capsule ) comm_mode = MODE_ESPNOW; //区別しにくいので専用化
+  // v19: AtomS3R の ESP-NOW 固定を解除（BLE = UGOKU Pad / PawPad でも動かせる）
+  //       コントローラー基板のピン設定(initController)は AtomS3 だけなので、ほかの機種はロボット専用（ESP-NOW ⇔ BLE を交互に切替）
   else if( (M5.getBoard() == m5::board_t::board_M5Atom || M5.getBoard() == m5::board_t::board_M5StickC ||
-            M5.getBoard() == m5::board_t::board_M5StickCPlus || M5.getBoard() == m5::board_t::board_M5StickCPlus2)
-            && (comm_mode == MODE_LCONTROL || comm_mode == MODE_RCONTROL) ) comm_mode++; //コントローラーモードスキップ＝ATOMS3系のみ
+            M5.getBoard() == m5::board_t::board_M5StickCPlus || M5.getBoard() == m5::board_t::board_M5StickCPlus2 ||
+            M5.getBoard() == m5::board_t::board_M5AtomS3R || M5.getBoard() == m5::board_t::board_M5AtomS3Lite)
+            && (comm_mode == MODE_LCONTROL || comm_mode == MODE_RCONTROL) ) comm_mode = MODE_ESPNOW; //コントローラーモードスキップ＝ATOMS3のみ
 
   if( M5.getBoard() == m5::board_t::board_M5StickC )
   {
@@ -675,16 +777,13 @@ void setup() {
   }
   else if( M5.getBoard() == m5::board_t::board_M5AtomS3 || M5.getBoard() == m5::board_t::board_M5AtomS3R )
   {
-    M5.Display.setRotation(lefty?2:0); // Controller
-    //M5.Display.setRotation(2); // Robot
+    if( comm_mode == MODE_LCONTROL || comm_mode == MODE_RCONTROL ) M5.Display.setRotation(lefty?2:0); // Controller
+    else M5.Display.setRotation(2); // Robot（顔の表示と同じ向き）
   }
   else if( M5.getBoard() == m5::board_t::board_M5Atom )  strip.begin();
   else  M5.Display.setRotation(2);
 
   switch(comm_mode) {
-    case MODE_BLYNC:
-      setupBlynk();
-      break;
     case MODE_FLEX:
       setupFlex();
       break;
@@ -700,46 +799,23 @@ void setup() {
 
 bool click_inv;
 
-void loopBlynk() {
-    Blynk.run();
-    timer.run();
-    setServo( (servo_right-servo_left)/2, -(servo_left+servo_right)/2, servo_arm, -servo_arm );
-}
-
 void loopFlex() {
+  // ch1=旋回 ch2=前後 ch3=アーム（まんなか128）。未受信のチャンネルと切断中は 0 = 止まる
+  auto centered = [](uint8_t v) { return v == 0xFF ? 0 : FLEX_CONTROLLER_CENTER_VAL - (int)v; };
   if (isConnected) {
-    uint8_t err = controller.read_data();
-    
-    if (err == no_err) {
-      uint8_t pairs = controller.getLastPairsCount();
-
-      // If there is at least one pair, find out which channels changed
-      if (pairs > 0) {
-
-        uint8_t ch1Val = controller.getDataByChannel(1);
-        if (ch1Val != 0xFF) {
-          servo_left = FLEX_CONTROLLER_CENTER_VAL - ch1Val;
-        }
-
-        uint8_t ch2Val = controller.getDataByChannel(2);
-        if (ch2Val != 0xFF) {
-          servo_right = FLEX_CONTROLLER_CENTER_VAL - ch2Val;
-        }
-
-        uint8_t ch3Val = controller.getDataByChannel(3);
-        if (ch3Val != 0xFF) {
-          servo_arm = FLEX_CONTROLLER_CENTER_VAL - ch3Val;
-        }
-      }
-    } else if (err == cs_err) {
-      Serial.println("Checksum error on incoming packet");
-    } else if (err == data_err) {
-      Serial.println("Incoming packet length != 19");
-    }
+    servo_left  = centered(bleCh[1]);
+    servo_right = centered(bleCh[2]);
+    servo_arm   = constrain(centered(bleCh[3]), -90, 90);  // サーボの可動範囲を超える信号を出さない
+  } else {
+    servo_left = servo_right = servo_arm = 0;
   }
   //servo_left = deadbanded( servo_left, 2 );
   //servo_right = deadbanded( servo_right, 2 );
   setServo( (servo_right+servo_left)/2, -(-servo_left+servo_right)/2, servo_arm, -servo_arm );
+
+  int command = FACE_NONE;
+  for( const FaceCommand &f : faceCommands ) if( bleCh[f.ch] == f.value ) { command = (int)f.face; break; }
+  updateFace( isConnected, servo_arm, command );
   //setServo( servo_left, -servo_right, servo_arm, -servo_arm );  
   // digitalWrite(SERVO_PIN4, servo_arm == SERVO_ARM_ANGLE_TRIGGER );
   // digitalWrite(SERVO_PIN3, servo_arm == SERVO_ARM_ANGLE_TRIGGER );
@@ -754,6 +830,7 @@ void loopEspNowRobot() {
     // The following line contains complex logic for servo control which might need tuning.
     else if( recent_recv ) setServo( servo_right, servo_left, trim_arm/2-180-servo_arm*3, -(trim_arm/2-180-servo_arm*3) );
     else setServo();
+    updateFace( millis()-old_rev_time < FACE_LOST_MS, 0, buttonFace );  // アームの顔はボタンで決まる
 
     if( M5.BtnA.wasPressed() ) click_inv = !click_inv;
 }
@@ -773,9 +850,6 @@ void loop()
   if(M5.BtnA.wasDoubleClicked()) setRecvMode();
 
   switch(comm_mode) {
-    case MODE_BLYNC:
-      loopBlynk();
-      break;
     case MODE_FLEX:
       loopFlex();
       break;
