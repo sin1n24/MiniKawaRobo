@@ -13,7 +13,8 @@ v17:コントローラーにL/R追加。ボタン操作を表情のみに変更�
 v18:ニュートラル変更、UGOKUでデッドバンド削除＆Avotor追加
 v19:UGOKU Pad / PawPad 共通のBLE受信を自前実装（UGOKUライブラリ不要）、BLE名を機体ごとに MiniKawa-XXXX（MAC下4桁）、
     BLE切断で停止＋切断判定を短くするよう要求、AtomS3RのESP-NOW固定を解除（BLEも可）、AtomS3 Lite のLED表示、
-    使っていないBlynkを削除、getStick()の配列範囲外読み込み修正
+    使っていないBlynkを削除、getStick()の配列範囲外読み込み修正、
+    AtomS3Rでもモード名を大きなドット文字で表示、最初のモードをUGOKU Pad / PawPad（BLE）に変更
 TODO:LPD32PCBとの統合
 */
 char version[8] = "v19";
@@ -152,6 +153,12 @@ bool hasLcd()
   return M5.Display.width() > 0 && M5.Display.height() > 0;
 }
 
+// モード名を大きなドット文字で出す LCD か（128x128 の AtomS3 / AtomS3R）
+bool isDotLcd()
+{
+  return M5.getBoard() == m5::board_t::board_M5AtomS3 || M5.getBoard() == m5::board_t::board_M5AtomS3R;
+}
+
 // AtomS3 Lite の RGB LED（画面のかわりにモードの色を出す）
 void liteLed(uint32_t color)
 {
@@ -195,12 +202,12 @@ void draw_matrix(const char str, uint32_t color, uint32_t bColor)
     for (int i = 0; i < 5; i++){ 
       if(( FONTDATA[ start + row ] & (1 << abs(i-4))) != 0)
       {
-        if(M5.getBoard() == m5::board_t::board_M5AtomS3) M5.Display.fillCircle(MATRIX_SHIFT+(matrix_inv?4-i:i)*MATRIX_STEP, MATRIX_SHIFT+(matrix_inv?4-row:row)*MATRIX_STEP, MATRIX_RADIUS, color);
+        if(isDotLcd()) M5.Display.fillCircle(MATRIX_SHIFT+(matrix_inv?4-i:i)*MATRIX_STEP, MATRIX_SHIFT+(matrix_inv?4-row:row)*MATRIX_STEP, MATRIX_RADIUS, color);
         else strip.setPixelColor((matrix_inv?4-row:row) * 5 + (matrix_inv?4-i:i), strip.Color(R, G, B));
       }
       else
       {
-        if(M5.getBoard() == m5::board_t::board_M5AtomS3) M5.Display.fillCircle(MATRIX_SHIFT+(matrix_inv?4-i:i)*MATRIX_STEP, MATRIX_SHIFT+(matrix_inv?4-row:row)*MATRIX_STEP, MATRIX_RADIUS, bColor); 
+        if(isDotLcd()) M5.Display.fillCircle(MATRIX_SHIFT+(matrix_inv?4-i:i)*MATRIX_STEP, MATRIX_SHIFT+(matrix_inv?4-row:row)*MATRIX_STEP, MATRIX_RADIUS, bColor); 
         else strip.setPixelColor((matrix_inv?4-row:row) * 5 + (matrix_inv?4-i:i), strip.Color(Rb, Gb, Bb));
       }
     }
@@ -605,13 +612,14 @@ void setupFlex() {
     initServo();
     setServo();   // 接続するまで中立
     startBle();
-    if( M5.getBoard() == m5::board_t::board_M5Atom || M5.getBoard() == m5::board_t::board_M5AtomS3 )
-      if( M5.Imu.isEnabled() ) draw_matrix_str("UGOKU U", MATRIX_CHAR_DELAY_MS_NORMAL, COLOR_MAGENTA, 0 );
+    if( M5.getBoard() == m5::board_t::board_M5Atom || isDotLcd() )
+      if( isDotLcd() || M5.Imu.isEnabled() ) draw_matrix_str("UGOKU U", MATRIX_CHAR_DELAY_MS_NORMAL, COLOR_MAGENTA, 0 );
       else{ strip.setPixelColor(0,COLOR_MAGENTA );  strip.show(); }
-    else if( hasLcd() )
+    if( hasLcd() )
     {
       // 機体名を出してから顔にする（UGOKU Pad / PawPad の接続一覧で選ぶ名前）
       M5.Display.setRotation(2);
+      if( isDotLcd() ){ delay(MATRIX_CHAR_DELAY_MS_NORMAL); M5.Display.fillScreen(0); M5.Display.setCursor(0, 0); }
       M5.Display.printf("UGOKU Pad / PawPad\n%s\n%s", bleName, version);
       delay(1500);
     }
@@ -630,8 +638,8 @@ void setupEspNow() {
     if( comm_mode == MODE_ESPNOW )
     {
       liteLed(COLOR_BLUE);
-      if( M5.getBoard() == m5::board_t::board_M5Atom || M5.getBoard() == m5::board_t::board_M5AtomS3 )  
-        if( M5.Imu.isEnabled() ) draw_matrix_str("ESP-NOW E", MATRIX_CHAR_DELAY_MS_NORMAL, COLOR_BLUE, 0 );
+      if( M5.getBoard() == m5::board_t::board_M5Atom || isDotLcd() )  
+        if( isDotLcd() || M5.Imu.isEnabled() ) draw_matrix_str("ESP-NOW E", MATRIX_CHAR_DELAY_MS_NORMAL, COLOR_BLUE, 0 );
         else{ strip.setPixelColor(0,COLOR_BLUE );  strip.show(); }
       else M5.Display.printf("ESP-NOW mode %s\n %s\n", version, my_addr);
       Serial.printf("[%lu] ESP-NOW mode\n", millis() );
@@ -641,9 +649,9 @@ void setupEspNow() {
     else if( comm_mode == MODE_LCONTROL || comm_mode == MODE_RCONTROL )
     {
       liteLed(COLOR_WHITE);
-      if( M5.getBoard() == m5::board_t::board_M5Atom || M5.getBoard() == m5::board_t::board_M5AtomS3 ) 
+      if( M5.getBoard() == m5::board_t::board_M5Atom || isDotLcd() ) 
       {
-        if( M5.Imu.isEnabled() ) 
+        if( isDotLcd() || M5.Imu.isEnabled() ) 
         {
           if( comm_mode == MODE_LCONTROL ) draw_matrix_str("L Controler ", MATRIX_CHAR_DELAY_MS_FAST, COLOR_WHITE, 0 );
           else                             draw_matrix_str("R Controler ", MATRIX_CHAR_DELAY_MS_FAST, COLOR_WHITE, 0 );
@@ -695,13 +703,17 @@ void setup() {
     comm_mode = iniFile.read();
     Serial.printf("[%lu] iniFile %x\n", millis(), comm_mode );
   }
-  else Serial.printf("[%lu] iniFile failed! \n", millis());
+  else
+  {
+    comm_mode = MODE_FLEX;  // まだモードを選んでいないときは UGOKU Pad / PawPad
+    Serial.printf("[%lu] iniFile failed! \n", millis());
+  }
   iniFile.close();
 
   if( comm_mode == MODE_LCONTROL ) lefty = true;
   else if( comm_mode == MODE_RCONTROL ) lefty = false;
 
-  if( comm_mode >= MODE_LIM ) comm_mode = MODE_ESPNOW; // v18以前の Blynk 設定などが残っていた場合
+  if( comm_mode >= MODE_LIM ) comm_mode = MODE_FLEX; // v18以前の Blynk 設定などが残っていた場合
   if( M5.getBoard() == m5::board_t::board_M5Capsule ) comm_mode = MODE_ESPNOW; //区別しにくいので専用化
   // v19: AtomS3R の ESP-NOW 固定を解除（BLE = UGOKU Pad / PawPad でも動かせる）
   //       コントローラー基板のピン設定(initController)は AtomS3 だけなので、ほかの機種はロボット専用（ESP-NOW ⇔ BLE を交互に切替）
@@ -724,8 +736,8 @@ void setup() {
   }
   else if( M5.getBoard() == m5::board_t::board_M5AtomS3 || M5.getBoard() == m5::board_t::board_M5AtomS3R )
   {
-    M5.Display.setRotation(lefty?2:0); // Controller
-    //M5.Display.setRotation(2); // Robot
+    if( comm_mode == MODE_LCONTROL || comm_mode == MODE_RCONTROL ) M5.Display.setRotation(lefty?2:0); // Controller
+    else M5.Display.setRotation(2); // Robot（顔の表示と同じ向き）
   }
   else if( M5.getBoard() == m5::board_t::board_M5Atom )  strip.begin();
   else  M5.Display.setRotation(2);
