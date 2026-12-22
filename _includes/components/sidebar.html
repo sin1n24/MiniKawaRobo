@@ -1,0 +1,44 @@
+{%- comment -%}
+  テーマの sidebar.html の上書き。変更点:
+  - 英語ページ (lang: en) では、サイト名とメニューを英語版にする
+  - スマホ用に、メニューボタンの左へ言語切替リンクを置く
+  日本語ページのメニューはテーマ標準の site_nav.html のまま。
+{%- endcomment -%}
+{%- include lang_alt.html -%}
+
+<header class="side-bar">
+  <div class="site-header">
+    {% if page.lang == 'en' %}<a href="{{ '/en/' | relative_url }}" class="site-title lh-tight">Mini Kawarobo</a>{% else %}<a href="{{ '/' | relative_url }}" class="site-title lh-tight">{% include title.html %}</a>{% endif %}
+    <a href="{{ lang_alt_href }}" class="site-button mkr-lang-mobile" lang="{{ lang_alt_code }}" hreflang="{{ lang_alt_code }}">{% if lang_alt_code == 'en' %}EN{% else %}日本語{% endif %}</a>
+    <button id="menu-button" class="site-button btn-reset" aria-label="Menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><use xlink:href="#svg-menu"></use></svg>
+    </button>
+  </div>
+
+  {% if page.lang == 'en' %}
+  <nav aria-label="Main" id="site-nav" class="site-nav">
+    {% assign en_pages = site.html_pages | where: "lang", "en" | where_exp: "p", "p.nav_order != nil" | sort: "nav_order" %}
+    <ul class="nav-list">
+      {% for p in en_pages %}<li class="nav-list-item"><a href="{{ p.url | relative_url }}" class="nav-list-link">{{ p.title }}</a></li>{% endfor %}
+      <li class="nav-list-item"><a href="{{ '/samplecode/MiniLeopard/' | relative_url }}#english" class="nav-list-link">MiniLeopard (sample code)</a></li>
+    </ul>
+  </nav>
+  {% else %}
+  {% include_cached components/site_nav.html %}
+  {% endif %}
+
+  {%- comment -%}
+    note: nav_footer_custom and/or this "site footer" appear in components/footer.html for the mobile view.
+  {%- endcomment -%}
+
+  <div class="d-md-block d-none site-footer">
+  {% capture nav_footer_custom %}
+    {%- include nav_footer_custom.html -%}
+  {% endcapture %}
+  {% if nav_footer_custom != "" %}
+    {{ nav_footer_custom }}
+  {% else %}
+    This site uses <a href="https://github.com/just-the-docs/just-the-docs">Just the Docs</a>, a documentation theme for Jekyll.
+  {% endif %}
+  </div>
+</header>

@@ -1,18 +1,32 @@
-<div id="translate_wrapper" style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee; transform: scale(0.85); transform-origin: left top;">
-  <div style="font-size: 13px; color: #666; margin-bottom: 5px;">Translate / 翻訳</div>
-  <div id="google_translate_element"></div>
-  <script type="text/javascript">
-    function googleTranslateElementInit() {
-      new google.translate.TranslateElement({
-        pageLanguage: 'ja', 
-        includedLanguages: 'en,zh-CN,zh-TW,ko,es,fr,de',
-        layout: google.translate.TranslateElement.InlineLayout.SIMPLE
-      }, 'google_translate_element');
-    }
-  </script>
-  <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
-</div>
+{%- comment -%}
+  テーマがこのファイルを PC 用サイドバーとスマホ用フッターの2か所に読み込むので、
+  id や1回しか動かせない script を置かないこと (以前の Google 翻訳ウィジェットはこれで動かなくなっていた)。
+{%- endcomment -%}
+{%- include lang_alt.html -%}
+{%- assign tr_src = page.lang | default: 'ja' -%}
+{%- assign tr_base = 'https://sin1-studio.translate.goog' | append: site.baseurl | append: page.url | append: '?_x_tr_sl=' | append: tr_src -%}
+{%- assign tr_langs = 'zh-CN,简体中文|zh-TW,繁體中文|ko,한국어|es,Español|fr,Français|de,Deutsch' | split: '|' -%}
+<details class="mkr-langs">
+  <summary>Language / 言語</summary>
+  <p><a href="{{ lang_alt_href }}" lang="{{ lang_alt_code }}" hreflang="{{ lang_alt_code }}">{% if lang_alt_code == 'en' %}English{% else %}日本語{% endif %}</a></p>
+  <p>Google Translate:<br>
+  {% for t in tr_langs %}{% assign tl = t | split: ',' %}<a href="{{ tr_base }}&amp;_x_tr_tl={{ tl[0] }}&amp;_x_tr_hl={{ tl[0] }}" lang="{{ tl[0] }}" rel="nofollow">{{ tl[1] }}</a> {% endfor %}</p>
+</details>
 
+{% if page.lang == 'en' %}
+<div style="font-size: 0.9em; color: #666;">
+  <p><strong>About Mini Kawarobo</strong></p>
+  <ul style="list-style: none; padding: 0;">
+    <li><a href="https://github.com/sin1n24/MiniKawaRobo" target="_blank">GitHub repository</a></li>
+    <li><a href="https://x.com/sin1west" target="_blank">SNS (X/Twitter)</a></li>
+    <li><a href="https://sin1.studio/blog/category/ミニかわロボ/" target="_blank">Official blog (Japanese)</a></li>
+  </ul>
+  <p style="margin-top: 15px; border-top: 1px solid #ddd; padding-top: 10px;">
+    &copy; 2026 sin1's studio | 
+    <a href="https://github.com/sin1n24/MiniKawaRobo/blob/main/LICENSE" target="_blank">MIT License</a>
+  </p>
+</div>
+{% else %}
 <div style="font-size: 0.9em; color: #666;">
   <p><strong>ミニかわロボについて</strong></p>
   <ul style="list-style: none; padding: 0;">
@@ -25,3 +39,4 @@
     <a href="https://github.com/sin1n24/MiniKawaRobo/blob/main/LICENSE" target="_blank">MIT License</a>
   </p>
 </div>
+{% endif %}

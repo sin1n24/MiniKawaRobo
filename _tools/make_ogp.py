@@ -39,6 +39,23 @@ PAGES = {
     "minileopard": ("MiniLeopard", "サンプルプログラム\n(PlatformIO / ESP32)", ["assets/showcase/002/01.jpg"], "cover"),
 }
 
+# 英語版 (en/) の見出しと小見出し。3つ目以降 (画像と合わせ方) を省くと PAGES と同じ画像を使う。
+# 日本語の文字が多い画像のページは、写真に差し替えている。assets/ogp/en/<slug>.jpg に出す
+PAGES_EN = {
+    "default":  ("Mini\nKawarobo", "Palm-sized\nrobot fighting"),
+    "about":    ("What is Mini\nKawarobo?", "Overview and\nbasic rules"),
+    "howto":    ("How to\nBuild", "Battery, control,\nservos and body", ["assets/MiniKawaRobo.png"], "cover"),
+    "rule":     ("Rules", "Size, weight and\nhow to win", ["assets/hero.jpg"], "cover"),
+    "archive":  ("Tournaments", "Records and\nupcoming events"),
+    "workshop": ("Workshops", "Build, drive\nand battle", ["assets/showcase/003/01.jpg"], "cover"),
+    "tips":     ("Tech Notes", "Sample code,\ndata and articles"),
+    "showcase": ("Robot\nGallery", "Robots built\nso far"),
+    "articles": ("Build\nStories", "How builders made\ntheir robots"),
+    "faq":      ("FAQ", "Questions from\nbeginners, answered"),
+    "bot":      ("Mini Kawa\nBot", "AI chatbot for\nbeginners", ["assets/showcase/001/01.jpg"], "cover"),
+    "glossary": ("Glossary", "Robot and\ncompetition terms"),
+}
+
 
 def font(size):
     for name in FONT_BOLD:
@@ -75,7 +92,7 @@ def fit_font(draw, text, max_w, start, floor=40):
     return font(floor)
 
 
-def make(slug, title, sub, images, mode):
+def make(slug, title, sub, images, mode, site_name="ミニかわロボ公式", url="sin1.studio/MiniKawaRobo", out=OUT):
     card = Image.new("RGB", (W, H), YELLOW)
     d = ImageDraw.Draw(card)
 
@@ -100,7 +117,7 @@ def make(slug, title, sub, images, mode):
     pad = 44
     band = font(30)
     d.rounded_rectangle([pad, 44, LEFT - 10 - pad, 104], radius=30, fill=INK)
-    d.text(((LEFT - 10) / 2, 74), "ミニかわロボ公式", font=band, fill=YELLOW, anchor="mm")
+    d.text(((LEFT - 10) / 2, 74), site_name, font=band, fill=YELLOW, anchor="mm")
 
     tf = fit_font(d, title, LEFT - 10 - pad * 2, 96)
     d.multiline_text((pad, 150), title, font=tf, fill=INK, spacing=14)
@@ -109,13 +126,17 @@ def make(slug, title, sub, images, mode):
     sf = fit_font(d, sub, LEFT - 10 - pad * 2, 38, floor=26)
     d.multiline_text((pad, tb[3] + 40), sub, font=sf, fill=(110, 70, 10), spacing=10)
 
-    d.text((pad, H - 44), "sin1.studio/MiniKawaRobo", font=font(24), fill=ORANGE, anchor="ls")
+    d.text((pad, H - 44), url, font=font(24), fill=ORANGE, anchor="ls")
 
-    os.makedirs(OUT, exist_ok=True)
-    card.save(os.path.join(OUT, slug + ".jpg"), quality=88, optimize=True)
+    os.makedirs(out, exist_ok=True)
+    card.save(os.path.join(out, slug + ".jpg"), quality=88, optimize=True)
 
 
 if __name__ == "__main__":
     for slug, (title, sub, images, mode) in PAGES.items():
         make(slug, title, sub, images, mode)
         print("ok", slug)
+    for slug, (title, sub, *image) in PAGES_EN.items():
+        make(slug, title, sub, *(image or PAGES[slug][2:]), site_name="Mini Kawarobo Official",
+             url="sin1.studio/MiniKawaRobo/en", out=os.path.join(OUT, "en"))
+        print("ok en/" + slug)

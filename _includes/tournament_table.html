@@ -1,0 +1,31 @@
+{% comment %} 表の中身は _data/tournaments.yml。行を足す・直すときはそちらを編集する {% endcomment %}
+{% if page.lang == 'en' %}| Date | Event | Organizer | Winner | Venue | Robots | Video |{% else %}| 日時 | イベント名 | 主催 | 優勝ロボ | 場所 | 参加数 | 動画 |{% endif %}
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+{% for t in site.data.tournaments -%}
+{%- assign v_event = t.event -%}{%- assign v_winner = t.winner -%}{%- assign v_place = t.place -%}{%- assign v_org = t.organizer | default: "sin1's studio" -%}
+{%- assign v_page = '/showcase/showcase.html' -%}{%- assign v_video = '大会動画を見る' -%}{%- capture v_see -%}ミニかわロボ図鑑 No.{{ t.winner_id }} を見る{%- endcapture -%}
+{%- if page.lang == 'en' -%}
+  {%- assign v_event = t.event_en | default: t.event -%}{%- assign v_winner = t.winner_en | default: t.winner -%}{%- assign v_place = t.place_en | default: t.place -%}{%- assign v_org = t.organizer_en | default: v_org -%}
+  {%- assign v_page = '/en/showcase/showcase.html' -%}{%- assign v_video = 'Watch the video' -%}{%- capture v_see -%}See No.{{ t.winner_id }} in the Robot Gallery{%- endcapture -%}
+{%- endif -%}
+{%- capture t_date -%}{% if t.recent %}**{{ t.date }}**{% else %}{{ t.date }}{% endif %}{%- endcapture -%}
+{%- capture t_event -%}{% if t.event_url %}[{{ v_event }}]({{ t.event_url }}){% else %}{{ v_event }}{% endif %}{{ t.suffix }}{%- endcapture -%}
+{%- capture t_winner -%}
+  {%- if t.winner_id and site.data.showcase[t.winner_id] -%}
+    <a href="{{ v_page | relative_url }}#m{{ t.winner_id }}" title="{{ v_see }}">👑 {{ v_winner }}</a>
+  {%- elsif t.winner_url -%}
+    [{{ v_winner }}]({{ t.winner_url }})
+  {%- else -%}
+    {{ v_winner }}
+  {%- endif -%}
+{%- endcapture -%}
+{%- capture t_video -%}{% for v in t.videos %}{% if v contains "://" %}{% assign v_url = v %}{% else %}{% assign v_url = "https://youtu.be/" | append: v %}{% endif %}<a href="{{ v_url }}" target="_blank" rel="noopener" title="{{ v_video }}">▶</a>{% unless forloop.last %} {% endunless %}{% endfor %}{%- endcapture -%}
+{%- capture t_count -%}{% if t.count_url %}[{{ t.count }}]({{ t.count_url }}){% else %}{{ t.count }}{% endif %}{%- endcapture -%}
+| <span id="{{ t.id }}" class="mkr-tournament-anchor"></span>{{ t_date }} | {{ t_event }} | {{ v_org }} | {{ t_winner }} | {{ v_place }} | {{ t_count }} | {{ t_video }} |
+{% endfor %}
+<style>
+.mkr-tournament-anchor { scroll-margin-top: 6rem; }
+tr:has(.mkr-tournament-anchor:target) td { background: #fff4d6; }
+table:has(.mkr-tournament-anchor) th, table:has(.mkr-tournament-anchor) td { min-width: 0; padding: .4rem .5rem; }
+table:has(.mkr-tournament-anchor) td:first-child, table:has(.mkr-tournament-anchor) td:last-child { white-space: nowrap; }
+</style>

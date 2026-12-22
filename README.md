@@ -14,6 +14,7 @@
 
 - **docs/** - ドキュメント（つくりかた、ルール、技術紹介、FAQ、用語集、ワークショップなど）
 - **showcase/** - ミニかわロボ図鑑・みんなの製作記事
+- **en/** - 英語版のページ（日本語版と同じパスで置く。例: `docs/rule.md` ↔ `en/docs/rule.md`）
 - **samplecode/** - サンプルプログラムの保管場所
 - **assets/** - 画像やアイコンなどのリソース（`assets/ogp/` はSNS共有用のOGP画像、`assets/showcase/` は図鑑の機体写真）
 - **_data/** - ページの元データ（`tournaments.yml` 大会実績、`showcase/` 図鑑の機体、`results/` 機体ごとの大会結果）
@@ -141,8 +142,19 @@ Xは一度読んだカード画像をしばらくキャッシュするので、�
 
 全ページ共通のボタンは `_includes/xpost_button.html` で、`header_custom.html`（上部バー）と `footer_custom.html`（ページ末尾）から読み込んでいます。投稿文を変えるときは `xpost_button.html` を、見た目を変えるときは `_includes/head_custom.html` の `.mkr-xpost` を編集します。図鑑の機体ごとのボタンは `showcase/showcase.md` 側にあります。
 
+### 英語版と言語切替
+
+- 英語版は `en/` の下に、日本語版と**同じパス・同じファイル名**で置きます。それだけで、両方のページに切替リンク（PCは右上の「English」、スマホはメニューボタン横の「EN」）と検索エンジン向けの hreflang が付きます。
+- 英語版のメニューは `en/` のページの `title` と `nav_order` から自動で作られます。日本語版のメニューには出ません。検索結果も言語ごとに分かれます。
+- 日本語版を直しても英語版は自動では変わりません。ルール改定など大事な変更は `en/` 側も直してください。
+- 図鑑の英訳は `_data/showcase_en.yml` にあります。新しく登録された機体や上書き登録された機体は、英訳を足すまで英語版に日本語の原文が出ます。
+- 大会実績の英訳は `_data/tournaments.yml` の `event_en` `winner_en` `place_en` `organizer_en`（任意。省略すると日本語のまま）。
+- 中国語・韓国語などは Google 翻訳のページへのリンクです（`_includes/nav_footer_custom.html`）。
+- `_layouts/default.html` と `_includes/components/sidebar.html` はテーマのファイルを上書きしたものです。そのため `_config.yml` の `remote_theme` は版を固定しています。版を上げるときは、この2ファイルもテーマの新しい版に合わせてください。
+
 ### はまりやすい点
 
+- **`_includes/nav_footer_custom.html` に `id` や1回しか動かせない `<script>` を置かない。** テーマがPC用とスマホ用の2か所に読み込むため、二重に動いて壊れます。
 - **インラインの `<script>` 内に `//` の行コメントを書かない。** HTMLが1行に圧縮されるため、以降のコードがすべてコメントになって動かなくなります（`/* */` を使う）。
 - **図鑑のカードに `data-aos` を付けない。** スクロール検知が効かず、透明のまま表示されなくなります。
 - **機体番号の照合に Liquid の `where` フィルタを使わない。** `"005"` が数値扱いされて一致しません（`where_exp` を使う）。
@@ -166,17 +178,17 @@ Xは一度読んだカード画像をしばらくキャッシュするので、�
 
 ## English
 
-**Mini Kawarobo** is a robot fighting game played with palm-sized robots, built with M5Stack boards and 3D printers. This repository holds the source of the official website and the sample code. The website itself is mostly in Japanese.
+**Mini Kawarobo** is a robot fighting game played with palm-sized robots, built with M5Stack boards and 3D printers. This repository holds the source of the official website and the sample code. The website is available in English and Japanese.
 
-**[Official website](https://sin1.studio/MiniKawaRobo/)**
+**[Official website (English)](https://sin1.studio/MiniKawaRobo/en/)**
 
 ### Where to find things
 
 - **[samplecode/MiniLeopard/](samplecode/MiniLeopard/)** - Robot software (PlatformIO / ESP32), with [English instructions](samplecode/MiniLeopard/README.md#english)
-- **[docs/howto.md](docs/howto.md)** - How to build a robot (Japanese)
-- **[docs/rule.md](docs/rule.md)** - Competition rules (Japanese)
-- **[docs/faq.md](docs/faq.md)** - FAQ (Japanese)
-- **[showcase/](showcase/)** - Gallery of robots built so far (Japanese)
+- **[How to Build](https://sin1.studio/MiniKawaRobo/en/docs/howto.html)** - The five things a robot needs
+- **[Rules](https://sin1.studio/MiniKawaRobo/en/docs/rule.html)** - Competition rules
+- **[FAQ](https://sin1.studio/MiniKawaRobo/en/docs/faq.html)** - Common questions
+- **[Robot Gallery](https://sin1.studio/MiniKawaRobo/en/showcase/showcase.html)** - Robots built so far
 
 ### License and contact
 

@@ -8,44 +8,60 @@
 #   place      : 場所          count: 参加台数    count_url: 参加台数欄をリンクにする場合 (任意)
 #   organizer  : 主催 (任意。省略時は sin1's studio)
 #   videos     : 大会動画のリスト (任意)。YouTube 動画ID か、X などの投稿URL をそのまま書く。表の「動画」欄に ▶ リンクが並ぶ
+#   event_en / winner_en / place_en / organizer_en : 英語版の表に出す文字 (任意。省略すると日本語のまま出る)
 - id: t20250913
   date: "2025/09/13"
   event: 3Dプリンタの集いin大阪
+  event_en: "3D Printer Meetup in Osaka"
   event_url: https://www.3dp-tudoi.ponbashi.jp/
   winner: ミニレパードS
+  winner_en: "MiniLeopard S"
   winner_id: "003"
   place: 大阪市 中央公会堂
+  place_en: "Osaka City Central Public Hall"
   count: 3
   videos: ["_WJO9bcumi0"]
 - id: t20251004
   date: "2025/10/04"
   event: KHK杯
+  event_en: "KHK Cup"
   event_url: https://www.khkgears.co.jp/about_khk/khkcup/
   winner: （練習会）
+  winner_en: "(practice session)"
   place: 埼玉 川口
+  place_en: "Kawaguchi, Saitama"
   count: 3
   videos: ["WSZIP2XsyHQ"]
 - id: t20251101
   date: "2025/11/01"
   event: 電大杯
+  event_en: "Dendai Cup (Tokyo Denki University)"
   winner: ぷち矛くん
+  winner_en: "Puchi Hoko-kun"
   place: 東京 北千住
+  place_en: "Kita-Senju, Tokyo"
   count: 10
   videos: ["0U9nMGdx_HY", "S4ksXicR4sU"]
 - id: t20251206
   date: "2025/12/06"
   event: 立命杯
+  event_en: "Ritsumei Cup"
   winner: ミニレパードY
+  winner_en: "MiniLeopard Y"
   winner_id: "002"
   place: 滋賀 南草津
+  place_en: "Minami-Kusatsu, Shiga"
   count: 6
   videos: ["lB9m_3_i7tQ"]
 - id: t20260301
   date: "2026/03/01"
   event: メイカーズながおかまつり
+  event_en: "Makers Nagaoka Festival"
   event_url: https://www.city.nagaoka.niigata.jp/sangyou/cate01/mono-fair2.html
   winner: あるごまる
+  winner_en: "Arugomaru"
   place: 長岡 アオーレ
+  place_en: "Aore Nagaoka, Niigata"
   count: 4
 - id: t20260530
   date: "2026/05/30"
@@ -53,8 +69,10 @@
   event_url: https://japanreprapfestival.com/
   suffix: "-day1"
   winner: ミニレパードS
+  winner_en: "MiniLeopard S"
   winner_id: "003"
   place: 東京 流通センター
+  place_en: "Tokyo Ryutsu Center"
   count: 5
   videos: ["i48nrhIp4oY"]
 - id: t20260531
@@ -63,48 +81,66 @@
   event_url: https://japanreprapfestival.com/
   suffix: "-day2"
   winner: サンテラス英語数学算数教室
+  winner_en: "Sunterrace English & Math School"
   winner_id: "005"
   place: 東京 流通センター
+  place_en: "Tokyo Ryutsu Center"
   count: 4
   videos: ["G1MzWLZTddA"]
 - id: t20260704
   date: "2026/07/04"
   event: 中島杯
+  event_en: "Nakajima Cup"
   event_url: https://nkj-kawarobo.blog.jp/
   winner: あるごまる
+  winner_en: "Arugomaru"
   place: 神奈川 川崎
+  place_en: "Kawasaki, Kanagawa"
   count: 3
   videos: ["W96cCVk-_m4"]
 - id: t20261003
   date: "2026/10/03"
   event: KHK杯
+  event_en: "KHK Cup"
   event_url: https://www.khkgears.co.jp/about_khk/khkcup/
   winner: （練習会）
+  winner_en: "(practice session)"
   place: 埼玉 川口
+  place_en: "Kawaguchi, Saitama"
   count: 5
   videos: ["01LIfQotm5E"]
 - id: t20261031
   date: "2026/10/31"
   event: 電大杯
+  event_en: "Dendai Cup (Tokyo Denki University)"
   event_url: https://x.com/TDU_AOC/status/2104572838133014616
   winner: （整理中）
+  winner_en: "(to be added)"
   place: 東京 北千住
+  place_en: "Kita-Senju, Tokyo"
   count: ""
   videos: ["AzwOwz6sbkY"]
 - id: t20261103
   date: "2026/11/03"
   event: いまばりKIDSロボコン
+  event_en: "Imabari KIDS Robocon"
   event_url: https://imakoso-imabari.jp/event/20261103kidsrobo/
   winner: （整理中）
+  winner_en: "(to be added)"
   place: 愛媛 今治
+  place_en: "Imabari, Ehime"
   count: 9
   organizer: 今治市地場産業振興センター
+  organizer_en: "Imabari Local Industry Promotion Center"
   videos: ["https://youtu.be/POAL-O4BZOg?t=6424"]
 - id: t20270314
   date: "2027/03/14"
   recent: true
   event: メイカーズながおかまつり
+  event_en: "Makers Nagaoka Festival"
   event_url: https://www.city.nagaoka.niigata.jp/sangyou/cate01/mono-fair2.html
   winner: （実施予定）
+  winner_en: "(upcoming)"
   place: 新潟 長岡
+  place_en: "Nagaoka, Niigata"
   count: —

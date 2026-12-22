@@ -3,7 +3,9 @@ description: 手のひらサイズの格闘ロボット競技『ミニかわロ�
 url: "https://sin1.studio"
 baseurl: "/MiniKawaRobo"
 
-remote_theme: just-the-docs/just-the-docs
+# テーマの一部 (_layouts/default.html, _includes/components/sidebar.html) を多言語対応のために
+# 上書きしているので、テーマ側の更新で崩れないよう版を固定している。
+remote_theme: just-the-docs/just-the-docs@e390a7f2d5057de5c82b95f384ee9f0e72d3495a
 
 favicon_ico: /assets/favicon.ico
 
@@ -22,6 +24,14 @@ defaults:
       path: "samplecode"
     values:
       image: /assets/ogp/minileopard.jpg
+  # 英語版 (en/)。nav_exclude は日本語版メニューに出さないため。
+  # 英語版のメニューは _includes/components/sidebar.html が別に作る。
+  - scope:
+      path: "en"
+    values:
+      lang: en
+      nav_exclude: true
+      image: /assets/ogp/en/default.jpg
 
 # logo: "/assets/ミニかわロボ.png"
 

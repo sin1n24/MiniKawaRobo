@@ -18,31 +18,7 @@ image: /assets/ogp/archive.jpg
 
 ## 大会実績一覧
 
-{% comment %} 表の中身は _data/tournaments.yml。行を足す・直すときはそちらを編集する {% endcomment %}
-| 日時 | イベント名 | 主催 | 優勝ロボ | 場所 | 参加数 | 動画 |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-{% for t in site.data.tournaments -%}
-{%- capture t_date -%}{% if t.recent %}**{{ t.date }}**{% else %}{{ t.date }}{% endif %}{%- endcapture -%}
-{%- capture t_event -%}{% if t.event_url %}[{{ t.event }}]({{ t.event_url }}){% else %}{{ t.event }}{% endif %}{{ t.suffix }}{%- endcapture -%}
-{%- capture t_winner -%}
-  {%- if t.winner_id and site.data.showcase[t.winner_id] -%}
-    <a href="{{ '/showcase/showcase.html' | relative_url }}#m{{ t.winner_id }}" title="ミニかわロボ図鑑 No.{{ t.winner_id }} を見る">👑 {{ t.winner }}</a>
-  {%- elsif t.winner_url -%}
-    [{{ t.winner }}]({{ t.winner_url }})
-  {%- else -%}
-    {{ t.winner }}
-  {%- endif -%}
-{%- endcapture -%}
-{%- capture t_video -%}{% for v in t.videos %}{% if v contains "://" %}{% assign v_url = v %}{% else %}{% assign v_url = "https://youtu.be/" | append: v %}{% endif %}<a href="{{ v_url }}" target="_blank" rel="noopener" title="大会動画を見る">▶</a>{% unless forloop.last %} {% endunless %}{% endfor %}{%- endcapture -%}
-{%- capture t_count -%}{% if t.count_url %}[{{ t.count }}]({{ t.count_url }}){% else %}{{ t.count }}{% endif %}{%- endcapture -%}
-| <span id="{{ t.id }}" class="mkr-tournament-anchor"></span>{{ t_date }} | {{ t_event }} | {{ t.organizer | default: "sin1's studio" }} | {{ t_winner }} | {{ t.place }} | {{ t_count }} | {{ t_video }} |
-{% endfor %}
-<style>
-.mkr-tournament-anchor { scroll-margin-top: 6rem; }
-tr:has(.mkr-tournament-anchor:target) td { background: #fff4d6; }
-table:has(.mkr-tournament-anchor) th, table:has(.mkr-tournament-anchor) td { min-width: 0; padding: .4rem .5rem; }
-table:has(.mkr-tournament-anchor) td:first-child, table:has(.mkr-tournament-anchor) td:last-child { white-space: nowrap; }
-</style>
+{% include tournament_table.html %}
 
 👑 の付いた優勝ロボは [ミニかわロボ図鑑]({% link showcase/showcase.md %}) に登録されている機体で、クリックすると図鑑の該当ページに移動します。
 

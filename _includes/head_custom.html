@@ -1,3 +1,10 @@
+{%- include lang_alt.html -%}
+{%- if lang_alt_page -%}
+{%- if page.lang == 'en' -%}{%- assign url_en = page.url -%}{%- assign url_ja = lang_alt_url -%}{%- else -%}{%- assign url_ja = page.url -%}{%- assign url_en = lang_alt_url -%}{%- endif -%}
+<link rel="alternate" hreflang="ja" href="{{ url_ja | absolute_url }}">
+<link rel="alternate" hreflang="en" href="{{ url_en | absolute_url }}">
+<link rel="alternate" hreflang="x-default" href="{{ url_en | absolute_url }}">
+{%- endif %}
 <link rel="icon" type="image/x-icon" href="{{ '/assets/favicon.ico' | relative_url }}">
 <link rel="shortcut icon" href="{{ '/assets/favicon.ico' | relative_url }}">
 <link rel="apple-touch-icon" href="{{ '/assets/favicon.ico' | relative_url }}">
@@ -31,6 +38,14 @@
 {% endif %}
 
 <style>
+/* 言語切替 (_includes/header_custom.html, components/sidebar.html, nav_footer_custom.html) */
+.mkr-lang { display: none; }
+@media (min-width: 50rem) { .mkr-lang { display: block; align-self: center; margin-left: .75rem; font-size: .8rem; white-space: nowrap; } }
+.mkr-lang-mobile { font-size: .8rem; white-space: nowrap; }
+.mkr-langs { margin-bottom: 1rem; font-size: .8rem; color: #666; }
+.mkr-langs summary { cursor: pointer; }
+.mkr-langs p { margin: .3rem 0; }
+.mkr-langs a { display: inline-block; margin-right: .5rem; }
 /* XでPOSTボタン (_includes/xpost_button.html) */
 .mkr-xpost {
   display: inline-block;

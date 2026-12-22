@@ -1,0 +1,17 @@
+{%- comment -%}
+  図鑑の機体 m の表示用の文を m_name / m_creator / m_desc に入れる (何も出力しない)。
+  英語ページでは _data/showcase_en.yml の訳を使う。訳が無い機体と、訳したあとに
+  フォームで上書き登録された機体 (updated_at が違う) は日本語の原文を出し、m_untranslated を true にする。
+{%- endcomment -%}
+{%- assign m_name = m.name -%}{%- assign m_creator = m.creator -%}{%- assign m_desc = m.description -%}{%- assign m_untranslated = false -%}{%- assign m_orig = nil -%}
+{%- if page.lang == 'en' -%}
+  {%- assign m_tr = site.data.showcase_en[m.id] -%}
+  {%- if m_tr and m_tr.source_updated_at == m.updated_at -%}
+    {%- assign m_name = m_tr.name | default: m.name -%}
+    {%- assign m_creator = m_tr.creator | default: m.creator -%}
+    {%- assign m_desc = m_tr.description | default: m.description -%}
+    {%- if m_name != m.name -%}{%- assign m_orig = m.name -%}{%- endif -%}
+  {%- else -%}
+    {%- assign m_untranslated = true -%}
+  {%- endif -%}
+{%- endif -%}

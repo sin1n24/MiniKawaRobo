@@ -1,0 +1,43 @@
+# 図鑑の機体の英訳。_data/showcase/*.yml はフォーム登録のたびに作り直されるので、訳はこのファイルに分けている。
+#   キー               : 機体番号 (必ず "003" のように引用符付きの3桁)
+#   source_updated_at  : 訳した時点の _data/showcase/{番号}.yml の updated_at をそのまま写す。
+#                        機体が上書き登録されて値がずれると、古い訳は使われず日本語の原文が表示される
+#   name / creator / description : 英語の表示。省略した項目は日本語のまま
+"001":
+  source_updated_at: "2026-06-03T00:00:00+09:00"
+  name: "Mini Capsule Robo"
+  description: "An easy robot made by combining off-the-shelf parts. Its only attack is ramming. Control: [M5Capsule](https://ssci.to/9272) and the [5-servo connection board kit](https://ssci.to/11121). Drive: [Servo Kit 360'](https://ssci.to/6479). [The program is available](https://sin1.studio/blog/2025-10-18-231400/) (Japanese)."
+"002":
+  source_updated_at: "2026-06-14T16:30:39+09:00"
+  name: "MiniLeopard Green"
+  description: "The left and right arms move independently, but one of them is always acting up. Control: AtomS4 and the [4-servo connection board kit](https://ssci.to/11122). The program is available."
+"003":
+  source_updated_at: "2026-06-14T15:15:32+09:00"
+  name: "MiniLeopard Blue"
+  description: "The double helical gears are its charm point. Control: AtomS3 and the [4-servo connection board kit](https://ssci.to/11122). The program is available."
+"004":
+  source_updated_at: "2026-06-14T21:31:28+09:00"
+  description: "Charges in with arms that rotate at an angle! Control: M5Atom and the 4-servo connection board set, driven with a PS4 controller. [Program](https://note.com/exem/n/ne41ee1e65189?sub_rt=share_b) and [explanation](https://note.com/exem/n/n4e82001dec61) are available (Japanese)."
+"005":
+  source_updated_at: "2026-10-08T02:11:13+09:00"
+  name: "Sunterrace English & Math School 01"
+  description: "(1) Better grip from caterpillar tracks. (2) A shield that stays on the ground even over bumps. (3) A shield that still works when lifted by an arm. (4) Handling that makes you feel you are riding the robot in FPV. (5) Cute (looks matter too). This is what came out of solving all of these at once."
+"006":
+  source_updated_at: "2026-06-15T04:40:03+09:00"
+  name: "Grimoldi"
+  creator: "Suho"
+  description: "An unusual way of attacking, and easy snap-fit assembly. [More about this robot](https://x.gd/rLl4u) (Japanese)."
+"007":
+  source_updated_at: "2026-10-07T22:54:28+09:00"
+  name: "Mini Sodesu"
+  description: "I put together the bare minimum needed to build a Mini Kawarobo. There is a pilot on board."
+"008":
+  source_updated_at: "2026-10-07T22:54:39+09:00"
+  name: "Masashi"
+  creator: "Osa"
+  description: "I had never seen a Mini Kawarobo with a blade, so I made one. Magnets in the leg drive work as a torque limiter. For the rubber on the legs I used some Mini 4WD brake pads that were lying around, and they worked quite well."
+"009":
+  source_updated_at: "2026-11-04T21:08:24+09:00"
+  name: "Chibi Tate-kun"
+  creator: "Ohashi"
+  description: "Built to be as simple as possible. It has four-wheel drive through rubber bands and a large shield with a long reach. Control uses a Kondo Kagaku MC-8 transmitter and receiver set and a V-tail mixer bought on Amazon. Its secret strength is the grip of its silicone tires, made from 100-yen-shop umbrella straps. The pattern on the shield changes with my mood."

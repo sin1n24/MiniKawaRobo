@@ -1,3 +1,3 @@
 {%- if page.title -%}
-<p class="mkr-xpost-footer">このページをシェア： {% include xpost_button.html %}</p>
+<p class="mkr-xpost-footer">{% if page.lang == 'en' %}Share this page: {% else %}このページをシェア： {% endif %}{% include xpost_button.html %}</p>
 {%- endif -%}

@@ -5,16 +5,22 @@
 {%- endcomment -%}
 {%- assign hero_entries = site.data.showcase | sort -%}
 {%- assign hero_first = nil -%}
+{%- if page.lang == 'en' -%}
+  {%- assign hero_page = '/en/showcase/showcase.html' -%}{%- assign hero_by = ' (by ' -%}{%- assign hero_by_end = ')' -%}
+{%- else -%}
+  {%- assign hero_page = '/showcase/showcase.html' -%}{%- assign hero_by = '（製作: ' -%}{%- assign hero_by_end = '）' -%}
+{%- endif -%}
 <div class="mkr-hero-slide is-active"></div>
 <div class="mkr-hero-slide"></div>
-<a class="mkr-hero-caption" href="{{ '/showcase/showcase.html' | relative_url }}"></a>
+<a class="mkr-hero-caption" href="{{ hero_page | relative_url }}"></a>
 <script type="application/json" class="mkr-hero-data">[
 {%- assign hero_sep = "" -%}
 {%- for item in hero_entries -%}
   {%- assign m = item[1] -%}
   {%- if m.images and m.images.size > 0 -%}
     {%- unless hero_first -%}{%- assign hero_first = m -%}{%- endunless -%}
-    {{ hero_sep }}{"id": {{ m.id | jsonify }}, "name": {{ m.name | jsonify }}, "creator": {{ m.creator | jsonify }}, "img": {{ m.images[0] | prepend: '/' | relative_url | jsonify }}}
+    {%- include showcase_tr.html -%}
+    {{ hero_sep }}{"id": {{ m.id | jsonify }}, "name": {{ m_name | jsonify }}, "creator": {{ m_creator | jsonify }}, "img": {{ m.images[0] | prepend: '/' | relative_url | jsonify }}}
     {%- assign hero_sep = "," -%}
   {%- endif -%}
 {%- endfor -%}
@@ -65,7 +71,7 @@
     el.style.backgroundImage = 'url("' + m.img + '")';
     slides[0].classList.toggle('is-active', front === 0);
     slides[1].classList.toggle('is-active', front === 1);
-    caption.textContent = 'No.' + m.id + ' ' + m.name + (m.creator ? '（製作: ' + m.creator + '）' : '');
+    caption.textContent = 'No.' + m.id + ' ' + m.name + (m.creator ? '{{ hero_by }}' + m.creator + '{{ hero_by_end }}' : '');
     caption.href = base + '#m' + m.id;
   }
   function next() {

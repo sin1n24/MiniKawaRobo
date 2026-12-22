@@ -30,7 +30,8 @@
 <meta name="twitter:card" content="summary">
 {%- endif %}
 <link rel="icon" type="image/x-icon" href="{{ '/assets/favicon.ico' | relative_url }}">
-<script>location.replace({{ target | jsonify }});</script>
+{%- comment -%} 英語版の図鑑から共有されたリンク (?lang=en) は英語版の図鑑へ送る {%- endcomment %}
+<script>location.replace(/[?&]lang=en/.test(location.search) ? {{ target | replace: '/showcase/showcase.html', '/en/showcase/showcase.html' | jsonify }} : {{ target | jsonify }});</script>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; color: #222; }
   img { width: 100%; border-radius: 10px; }

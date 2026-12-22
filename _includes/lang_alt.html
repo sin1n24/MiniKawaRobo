@@ -1,0 +1,24 @@
+{%- comment -%}
+  いま見ているページの、もう一方の言語版を調べて変数に入れる (何も出力しない)。
+    lang_alt_code : 切替先の言語 (en / ja)
+    lang_alt_href : 切替先のリンク。対応ページが無ければ切替先のトップページ
+    lang_alt_page : 対応ページ (無ければ nil)
+  英語版は en/ の下に、日本語版と同じパスで置く約束。
+{%- endcomment -%}
+{%- if page.lang == 'en' -%}
+  {%- assign lang_alt_code = 'ja' -%}
+  {%- assign lang_alt_home = '/' -%}
+  {%- assign lang_alt_url = page.url | replace_first: '/en/', '/' -%}
+{%- else -%}
+  {%- assign lang_alt_code = 'en' -%}
+  {%- assign lang_alt_home = '/en/' -%}
+  {%- assign lang_alt_url = '/en' | append: page.url -%}
+{%- endif -%}
+{%- assign lang_alt_page = site.html_pages | where_exp: "p", "p.url == lang_alt_url" | first -%}
+{%- if lang_alt_page -%}
+  {%- assign lang_alt_href = lang_alt_url | relative_url -%}
+{%- elsif page.url == '/samplecode/MiniLeopard/' -%}
+  {%- assign lang_alt_href = '#english' -%}
+{%- else -%}
+  {%- assign lang_alt_href = lang_alt_home | relative_url -%}
+{%- endif -%}

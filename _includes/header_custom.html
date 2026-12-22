@@ -1,1 +1,3 @@
+{%- include lang_alt.html -%}
+<a href="{{ lang_alt_href }}" class="mkr-lang" lang="{{ lang_alt_code }}" hreflang="{{ lang_alt_code }}">{% if lang_alt_code == 'en' %}English{% else %}日本語{% endif %}</a>
 {%- if page.title -%}{% include xpost_button.html class="mkr-xpost-header" %}{%- endif -%}
