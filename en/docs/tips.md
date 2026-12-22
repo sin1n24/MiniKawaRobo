@@ -39,7 +39,7 @@ A report on taking part in a mini tournament. It is full of original ideas that 
 ### [Driving a Mini Kawarobo with the M5 series (for beginners) | Exem](https://note.com/exem/n/n4e82001dec61)
 How to control a robot with the M5Stack series and a PS4 controller. It carefully explains installing the Arduino IDE, setting up the environment and choosing between control programs.
 
-### [Code for driving a Mini Kawarobo with M5ATOM (advanced) | Exem](https://note.com/exem/n/nb0adce424a60)
+### [Code for driving a Mini Kawarobo with M5ATOM (advanced) | Exem](https://note.com/exem/n/ne41ee1e65189)
 A more detailed programming example using the M5ATOM Matrix. It explains how the source code is structured, for people who want to customize further.
 
 ---

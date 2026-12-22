@@ -38,7 +38,7 @@ image: /assets/ogp/tips.jpg
 ### [M5シリーズを用いてミニかわロボを動かす（初心者向け）｜Exem](https://note.com/exem/n/n4e82001dec61)
 M5StackシリーズとPS4コントローラを使用した制御方法の解説です。Arduino IDEの導入から、環境構築、具体的な制御コードの使い分けまで丁寧に説明されています。
 
-### [M5ATOMを用いてミニかわロボを動かすコード（上級者向け）｜Exem](https://note.com/exem/n/nb0adce424a60)
+### [M5ATOMを用いてミニかわロボを動かすコード（上級者向け）｜Exem](https://note.com/exem/n/ne41ee1e65189)
 M5ATOM Matrixを使用した、より詳細なプログラミング例です。ソースコードの構造解説や、より高度なカスタマイズを行いたい方向けの情報が含まれています。
 
 ---

@@ -15,7 +15,7 @@ image: /assets/ogp/showcase.jpg
 
 {% include showcase_grid.html %}
 
-製作の詳しい過程やストーリーは、[みんなの製作記事]({% link showcase/articles.md %}) もあわせてご覧ください。大会全体の記録は [ミニ大会ページ]({% link docs/archive.md %}) もあわせてご覧ください。
+製作の詳しい過程やストーリーは、[みんなの製作記事](articles.md) もあわせてご覧ください。大会全体の記録は [ミニ大会ページ](../docs/archive.md) もあわせてご覧ください。
 
 ---
 

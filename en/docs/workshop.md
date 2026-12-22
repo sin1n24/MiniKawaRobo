@@ -40,18 +40,20 @@ Once you are used to driving, everyone joins a mini tournament. The robots you b
 
 ## Past workshops
 
-### Build workshop and mini tournament in Akihabara (Dec 19-20, 2026)
+### Build workshop and mini tournament in Akihabara (Dec 20, 2026)
 
-A build workshop and mini tournament at Akiba Robolabo Meetup in Akihabara. Participants took home the robots they built.
+A build workshop and mini tournament at Akiba Robolabo Meetup in Akihabara. A family joined us, and participants took home the robots they built.
 
 | Item | Details |
 | :--- | :--- |
-| **Date** | Dec 19 (Sat) and 20 (Sun), 2026, 14:00-16:00 each day |
+| **Date** | Dec 20 (Sun), 2026, 14:00-16:00 |
 | **Venue** | Akiba Robolabo Meetup (SEEKBASE AKI-OKA MANUFACTURE, 13-1 Kanda-Neribeicho, Chiyoda-ku, Tokyo; about 3 minutes' walk from JR Akihabara Station) |
 | **For** | Anyone (elementary school age and younger with a guardian) |
-| **Capacity** | 4 people per day, first come, first served |
+| **Capacity** | 4 people, first come, first served |
 | **Fee** | 19,000 yen (special trial price, kit included) |
 | **Organizer** | sin1's studio (venue support: Akiba Robolabo Meetup) |
+
+See the [report on X](https://x.com/sin1west/status/2134549987866648594) (Japanese).
 
 ### Robot-building workshop for kids in Imabari (Aug 22-23, 2026)
 

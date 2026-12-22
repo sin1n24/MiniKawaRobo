@@ -20,7 +20,7 @@ image: /assets/ogp/archive.jpg
 
 {% include tournament_table.html %}
 
-👑 の付いた優勝ロボは [ミニかわロボ図鑑]({% link showcase/showcase.md %}) に登録されている機体で、クリックすると図鑑の該当ページに移動します。
+👑 の付いた優勝ロボは [ミニかわロボ図鑑](../showcase/showcase.md) に登録されている機体で、クリックすると図鑑の該当ページに移動します。
 
 ## 今後の開催予定について
 

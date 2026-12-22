@@ -70,7 +70,7 @@ image: /assets/ogp/howto.jpg
 
 ミニかわロボに関する深いノウハウは、以下のリンク集からも参照できます。
 
-* [**ルール全文・意見募集**](https://sin1n24.github.io/MiniKawaRobo/rules/)
+* [**ルール全文**](rule.md)（ご意見・改正の提案は[GitHub Issues](https://github.com/sin1n24/MiniKawaRobo/issues)へ）
 * [**設計・製作・運用のポイント**](https://sin1.studio/blog/category/ミニかわロボ/)
 
 → [ミニかわロボ設計・製作・操縦・運用のポイント](https://sin1.studio/blog/2023-12-18-000338/)
