@@ -1,5 +1,7 @@
 # ミニかわロボ 公式ドキュメント リポジトリ
 
+[English below](#english)
+
 ここは、手のひらサイズの格闘ロボット競技『ミニかわロボ』の公式リソース集のソースコード（Markdown）を管理している場所です。
 
 **[実際の公式ウェブサイト（閲覧用）はこちら](https://sin1.studio/MiniKawaRobo/)**
@@ -159,3 +161,23 @@ Xは一度読んだカード画像をしばらくキャッシュするので、�
 ---
 
 © 2026 sin1's studio
+
+---
+
+## English
+
+**Mini Kawarobo** is a robot fighting game played with palm-sized robots, built with M5Stack boards and 3D printers. This repository holds the source of the official website and the sample code. The website itself is mostly in Japanese.
+
+**[Official website](https://sin1.studio/MiniKawaRobo/)**
+
+### Where to find things
+
+- **[samplecode/MiniLeopard/](samplecode/MiniLeopard/)** - Robot software (PlatformIO / ESP32), with [English instructions](samplecode/MiniLeopard/README.md#english)
+- **[docs/howto.md](docs/howto.md)** - How to build a robot (Japanese)
+- **[docs/rule.md](docs/rule.md)** - Competition rules (Japanese)
+- **[docs/faq.md](docs/faq.md)** - FAQ (Japanese)
+- **[showcase/](showcase/)** - Gallery of robots built so far (Japanese)
+
+### License and contact
+
+This project is released under the [MIT License](LICENSE). For questions, please open a GitHub Issue or contact [@sin1west on X](https://x.com/sin1west).
